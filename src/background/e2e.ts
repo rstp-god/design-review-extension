@@ -1,6 +1,6 @@
 import { findTabsByUrl, queryLastFocusedActiveTab } from '@/services/chrome/tabs'
 import type { Issue, ReviewSession } from '@/shared/model'
-import { deleteAllSessions, putIssue, putSession } from './db'
+import { deleteAllSessions, putBlob, putIssue, putSession } from './db'
 import { startReview, stopReview } from './review'
 
 /**
@@ -18,7 +18,11 @@ export interface E2EHooks {
   activeTabId: () => Promise<number>
   startReview: (url: string) => Promise<number>
   stopReview: (url: string) => Promise<void>
-  seed: (data: { sessions?: ReviewSession[]; issues?: Issue[] }) => Promise<void>
+  seed: (data: {
+    sessions?: ReviewSession[]
+    issues?: Issue[]
+    images?: { id: string; base64: string }[]
+  }) => Promise<void>
   clearDb: () => Promise<void>
 }
 
@@ -43,9 +47,13 @@ const hooks: E2EHooks = {
   stopReview: async (url) => {
     await stopReview(await tabIdFor(url))
   },
-  seed: async ({ sessions = [], issues = [] }) => {
+  seed: async ({ sessions = [], issues = [], images = [] }) => {
     for (const session of sessions) await putSession(session)
     for (const issue of issues) await putIssue(issue)
+    for (const { id, base64 } of images) {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      await putBlob({ id, blob: new Blob([bytes], { type: 'image/webp' }) })
+    }
   },
   clearDb: () => deleteAllSessions(),
 }
