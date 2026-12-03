@@ -11,6 +11,11 @@
     "expand": "Expand the toolbar",
     "exit": "Exit review"
   },
+  "export": {
+    "html": "Download HTML",
+    "pdf": "Download PDF",
+    "failed": "The report tab could not be opened."
+  },
   "hint": {
     "exit": "exit",
     "picker": "picker",
