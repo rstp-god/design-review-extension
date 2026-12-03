@@ -32,7 +32,10 @@ export default defineConfig({
     outDir: isE2E ? 'dist-e2e' : 'dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: { issueForm: path.resolve(import.meta.dirname, 'src/issue/index.html') },
+      input: {
+        issueForm: path.resolve(import.meta.dirname, 'src/issue/index.html'),
+        report: path.resolve(import.meta.dirname, 'report.html'),
+      },
     },
   },
   server: {

@@ -74,6 +74,31 @@ describe('contract: production bundle', () => {
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage', 'unlimitedStorage'])
   })
 
+  it('ships a private report page and a separate PDF bundle', () => {
+    const manifest = JSON.parse(readFileSync(path.join(distDir, 'manifest.json'), 'utf8'))
+    expect(
+      manifest.web_accessible_resources.flatMap(
+        (entry: { resources: string[] }) => entry.resources,
+      ),
+    ).toEqual(['src/issue/index.html'])
+    expect(manifest.externally_connectable).toBeUndefined()
+    expect(existsSync(path.join(distDir, 'report.html'))).toBe(true)
+    const pdfChunks = listFiles(distDir).filter(
+      (file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes('Inter-Regular.ttf'),
+    )
+    expect(pdfChunks.map((file) => path.basename(file))).toEqual([expect.stringMatching(/^pdf-/)])
+    const extensionViews = [
+      'src/popup/index.html',
+      'src/issue/index.html',
+      'service-worker-loader.js',
+    ]
+    for (const view of extensionViews) {
+      expect(readFileSync(path.join(distDir, view), 'utf8')).not.toContain(
+        path.basename(pdfChunks[0]),
+      )
+    }
+  })
+
   it('no file mentions the E2E hook', () => {
     const offenders = listFiles(distDir).filter((file) => {
       if (!/\.(js|mjs|html|json|css)$/.test(file)) return false

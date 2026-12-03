@@ -1,0 +1,42 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`report model and HTML > renders self-contained markup with escaped values and only internal links 1`] = `
+"<body>
+<main>
+<header class="report-head">
+  <p class="brand">Design Review</p>
+  <h1>Design review</h1>
+  <p class="subject"><code>https://shop.example.ru:8443</code> <span>By domain</span></p>
+  <dl><div><dt>Date</dt><dd>Oct 26, 2026, 2:20 PM</dd></div><div><dt>Reviewer</dt><dd>A &amp; B</dd></div><div><dt>Browser</dt><dd>test</dd></div><div><dt>Pages</dt><dd>1</dd></div></dl>
+  <div class="counts"><strong>1 issue</strong>
+    <span class="severity blocker">Blocker · 0</span><span class="severity major">Major · 1</span><span class="severity minor">Minor · 0</span>
+  </div>
+</header>
+<nav aria-label="Pages">
+  <h2>Pages</h2>
+  <ol><li><a href="#page-1"><code>/&quot;&gt;&lt;img src=https:/bad.example&gt;</code><span>1 issue</span></a></li></ol>
+</nav>
+<section id="page-1">
+<header class="group-head"><h2><code>/&quot;&gt;&lt;img src=https:/bad.example&gt;</code></h2><span>1 issue</span><code>javascript:alert(1)</code></header>
+<article>
+  <header class="issue-head">
+    <h3>#1 <span class="severity major">Major</span></h3>
+    <code title="Selector">div[data-demo=&quot;&gt;&lt;img src=https://bad.example&gt;&quot;]</code>
+  </header>
+  <p class="issue-text" dir="auto">&lt;script&gt;fake()&lt;/script&gt; &amp; &quot;quotes&quot;</p>
+  <div class="issue-visuals">
+    <figure><img alt="Detail" src="data:image/webp;base64,AAAA"><figcaption>Detail</figcaption></figure>
+    <div>
+      <figure><div class="missing">Image unavailable</div><figcaption>Position in the viewport</figcaption></figure>
+      <p class="viewport">Viewport <code>1280 × 720 @1x</code></p>
+      <div class="styles"><h4>Element styles</h4><dl><div><dt>&lt;style&gt;</dt><dd>url(https://bad.example/image)</dd></div></dl></div>
+    </div>
+  </div>
+</article>
+</section>
+
+</main>
+</body>
+</html>
+"
+`;

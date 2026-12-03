@@ -102,6 +102,8 @@ content ┘   (Zod)      (IDB, capture, inject)
 
 Форма замечания загружается как локальная страница расширения в изолированный iframe. Для этого в манифесте указан доступный страницам ресурс формы; дополнительные разрешения и сетевые запросы не требуются.
 
+Отчёт открывается во вкладке расширения. Сессия, замечания и изображения передаются в неё из локальной базы через background. Скачанные HTML и PDF открываются офлайн.
+
 Никаких host permissions: расширение не видит сайты, пока вы сами не запустили ревью. Ничего не уходит в сеть. Подробнее — [privacy.html](privacy.html).
 
 ### 🧪 Гайд: новое поле в тултипе
@@ -115,7 +117,7 @@ content ┘   (Zod)      (IDB, capture, inject)
 
 ### 🧪 Гайд: новый формат экспорта
 
-1. Создайте `src/report/<format>.ts`, реализующий `ReportRenderer` (вход — сессия, замечания, blobs, язык; выход — `Blob` и имя файла).
+1. Создайте рендерер в `src/report/<format>.ts`, который использует общую модель `Report` из `src/report/model.ts`.
 2. Зарегистрируйте формат на странице отчёта и добавьте кнопку.
 3. Строки — через i18next отчёта.
 4. Тяжёлые зависимости — только в бандл страницы отчёта, не в content script.
@@ -235,6 +237,8 @@ Rules worth not breaking:
 
 The issue form runs as a local extension page in an isolated iframe. Its page is declared as a web-accessible resource; this requires no additional permissions or network requests.
 
+The report opens in an extension tab. The background worker reads the session, issues and images from the local database. Downloaded HTML and PDF reports open offline.
+
 No host permissions: the extension cannot see any site until you start a review there. Nothing is sent over the network. Details — [privacy.html](privacy.html).
 
 ### 🧪 Guide: add a tooltip field
@@ -248,7 +252,7 @@ No host permissions: the extension cannot see any site until you start a review 
 
 ### 🧪 Guide: add an export format
 
-1. Create `src/report/<format>.ts` implementing `ReportRenderer` (input: session, issues, blobs, language; output: a `Blob` and a file name).
+1. Create a renderer in `src/report/<format>.ts` using the shared `Report` model from `src/report/model.ts`.
 2. Register the format on the report page and add a button.
 3. Strings go through the report's i18next instance.
 4. Heavy dependencies belong to the report page bundle only, never to the content script.

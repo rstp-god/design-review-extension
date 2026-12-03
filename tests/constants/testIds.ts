@@ -3,6 +3,11 @@
  * Dynamic ids (per option, per field, per session) come from `testIds.*` helpers.
  */
 export const TestId = {
+  ReportHtml: 'report-html',
+  ReportPdf: 'report-pdf',
+  ReportPreview: 'report-preview',
+  IssuesExportHtml: 'issues-export-html',
+  IssuesExportPdf: 'issues-export-pdf',
   // Popup — home
   PopupRoot: 'popup-root',
   PopupSettingsButton: 'popup-settings-button',
