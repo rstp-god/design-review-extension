@@ -25,3 +25,4 @@ export const TOOLBAR_DEFAULT_INSET = 16
 
 /** Page URL used by the popup to open Chrome's shortcut editor (a plain link is not allowed). */
 export const SHORTCUTS_PAGE_URL = 'chrome://extensions/shortcuts'
+export const REPORT_PAGE = 'report.html'

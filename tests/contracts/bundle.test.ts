@@ -20,7 +20,9 @@ const repoRoot = process.cwd()
  * wiring), 3.8 kB of Tailwind classes, the rest in the picker source and messaging. Before the
  * feature: 379 623 bytes (`yarn bundle:report` shows the composition).
  */
-const CONTENT_SCRIPT_BUDGET_BYTES = 462_000
+// The report wire schemas and export controls share this bundle. The report renderer and
+// its PDF dependencies have a separate entry point.
+const CONTENT_SCRIPT_BUDGET_BYTES = 466_000
 const distDir = path.join(repoRoot, 'dist')
 
 function hasProductionBuild(): boolean {
