@@ -54,7 +54,7 @@ test.describe('toolbar', () => {
     await closePagesExcept(context, keeper)
   })
 
-  test('start mounts one shadow host with the toolbar; unfinished tools are soft-disabled with tooltips', async () => {
+  test('start mounts one shadow host with the toolbar; export is disabled without issues', async () => {
     const before = await pageFingerprint(page)
     const started = Date.now()
     await startReview(context, page)

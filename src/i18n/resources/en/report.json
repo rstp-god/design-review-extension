@@ -1,0 +1,23 @@
+{
+  "title": "Design review",
+  "preview": "Report preview",
+  "html": "Download HTML",
+  "pdf": "Download PDF",
+  "loading": "Preparing the report…",
+  "missing": "This review session could not be found.",
+  "failed": "The report could not be loaded.",
+  "pdfBusy": "Preparing PDF…",
+  "pdfFailed": "The PDF could not be generated. Try again or download HTML.",
+  "date": "Date",
+  "reviewer": "Reviewer",
+  "browser": "Browser",
+  "pages": "Pages",
+  "selector": "Selector",
+  "area": "Selected area",
+  "crop": "Detail",
+  "position": "Position in the viewport",
+  "styles": "Element styles",
+  "viewport": "Viewport",
+  "imageUnavailable": "Image unavailable",
+  "empty": "This session has no issues."
+}

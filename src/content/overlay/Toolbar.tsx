@@ -1,13 +1,6 @@
 import { TestId } from '@tests/constants/testIds'
 import { Download, GripVertical, List, Minus, MousePointer2, SquareDashed, X } from 'lucide-react'
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-} from 'react'
+import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useT } from '@/content/i18n'
 import {
   clampToViewport,
@@ -20,7 +13,8 @@ import { useOverlayStore } from '@/content/store/overlay'
 import { loadToolbarState, saveToolbarState } from '@/content/toolbarState'
 import { TOOLBAR_DEFAULT_INSET } from '@/shared/constants'
 import { isTrustedEvent, onlyTrusted } from '@/shared/trustedEvents'
-import { Badge, Button, cn, Logo, Tooltip } from '@/ui'
+import { Badge, Button, cn, Logo, Menu, Tooltip } from '@/ui'
+import { exportReport } from './exportReport'
 import { FreezeMenu } from './FreezeMenu'
 import { surfaceProps } from './surfaces'
 import { useDrag } from './useDrag'
@@ -36,19 +30,17 @@ export interface ToolbarProps {
 }
 
 /**
- * Floating toolbar (spec 3.2, screens.md §03). The picker, the area and the snapshot (with its
- * menu) are live; issues and export are visible but `softDisabled` with a "coming soon" tooltip
- * until their features land. Position and collapsed state persist per device through
- * toolbarState.ts.
+ * Floating toolbar (spec 3.2, screens.md §03). Position and collapsed state persist per device
+ * through toolbarState.ts.
  */
 export function Toolbar({ onExit, snapshot, onIssues, issuesOpen }: ToolbarProps) {
   const t = useT('overlay')
-  const tCommon = useT('common')
   const collapsed = useOverlayStore((state) => state.collapsed)
   const position = useOverlayStore((state) => state.position)
   const setCollapsed = useOverlayStore((state) => state.setCollapsed)
   const setPosition = useOverlayStore((state) => state.setPosition)
-  const issueCount = useOverlayStore((state) => state.session?.issueCount ?? 0)
+  const session = useOverlayStore((state) => state.session)
+  const issueCount = session?.issueCount ?? 0
   const pickerActive = useOverlayStore((state) => state.tool === 'picker')
   const areaActive = useOverlayStore((state) => state.tool === 'area')
   const togglePicker = useOverlayStore((state) => state.togglePicker)
@@ -152,11 +144,6 @@ export function Toolbar({ onExit, snapshot, onIssues, issuesOpen }: ToolbarProps
   const style = position
     ? { left: position.x, top: position.y }
     : { right: TOOLBAR_DEFAULT_INSET, top: TOOLBAR_DEFAULT_INSET }
-
-  const soon = (label: string, keys: readonly string[]) => ({
-    label: `${label} · ${tCommon('soon')}`,
-    keys,
-  })
 
   if (collapsed) {
     return (
@@ -282,13 +269,28 @@ export function Toolbar({ onExit, snapshot, onIssues, issuesOpen }: ToolbarProps
           </Badge>
         )}
       </span>
-      <Tool
-        testId={TestId.ToolbarExport}
-        tooltip={soon(t('toolbar.export'), [])}
-        label={t('toolbar.export')}
+      <Menu
+        aria-label={t('toolbar.export')}
+        items={(['html', 'pdf'] as const).map((format) => ({
+          id: `export-${format}`,
+          label: t(`export.${format}`),
+          disabled: issueCount === 0,
+          onSelect: () => exportReport(session?.session.id, format),
+        }))}
       >
-        <Download size={ICON_SIZE} aria-hidden="true" />
-      </Tool>
+        <Tooltip content={t('toolbar.export')}>
+          <Button
+            variant="tool"
+            size="lg"
+            iconOnly
+            softDisabled={issueCount === 0}
+            aria-label={t('toolbar.export')}
+            data-testid={TestId.ToolbarExport}
+          >
+            <Download size={ICON_SIZE} aria-hidden="true" />
+          </Button>
+        </Tooltip>
+      </Menu>
 
       <Separator />
 
@@ -322,32 +324,4 @@ export function Toolbar({ onExit, snapshot, onIssues, issuesOpen }: ToolbarProps
 
 function Separator() {
   return <span aria-hidden="true" className="mx-2 h-22 w-px bg-divider" />
-}
-
-/** A tool that is not implemented yet: visible, focusable, explained by its tooltip. */
-function Tool({
-  testId,
-  label,
-  tooltip,
-  children,
-}: {
-  testId: string
-  label: string
-  tooltip: { label: string; keys: readonly string[] }
-  children: ReactNode
-}) {
-  return (
-    <Tooltip content={tooltip}>
-      <Button
-        variant="tool"
-        size="lg"
-        iconOnly
-        softDisabled
-        aria-label={label}
-        data-testid={testId}
-      >
-        {children}
-      </Button>
-    </Tooltip>
-  )
 }

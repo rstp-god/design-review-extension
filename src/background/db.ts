@@ -125,6 +125,32 @@ export async function getBlob(id: string): Promise<BlobRecord | undefined> {
   return (await getDb()).get('blobs', id)
 }
 
+export async function getReportRecords(sessionId: string): Promise<ResponseOf<'report/get'>> {
+  const tx = (await getDb()).transaction(['sessions', 'issues'])
+  const [session, issues] = await Promise.all([
+    tx.objectStore('sessions').get(sessionId),
+    tx.objectStore('issues').index('by-session').getAll(sessionId),
+  ])
+  await tx.done
+  return session ? { session, issues } : null
+}
+
+export async function getReportBlobs(sessionId: string, issueId: string) {
+  const tx = (await getDb()).transaction(['issues', 'blobs'])
+  const issue = await tx.objectStore('issues').get(issueId)
+  if (!issue || issue.sessionId !== sessionId) {
+    await tx.done
+    return [undefined, undefined] as const
+  }
+  const blobs = tx.objectStore('blobs')
+  const [crop, viewport] = await Promise.all([
+    blobs.get(issue.shots.cropId),
+    blobs.get(issue.shots.viewportId),
+  ])
+  await tx.done
+  return [crop?.blob, viewport?.blob] as const
+}
+
 /** Update only the editable fields; preserve screenshot IDs and session numbering. */
 export async function updateIssue(
   sessionId: string,
