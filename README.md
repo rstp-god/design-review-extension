@@ -1,4 +1,4 @@
-# Design Review — дизайн-ревью прямо на сайте 🎯
+# Design Review Helper (DRH) — дизайн-ревью прямо на сайте 🎯
 
 [🇷🇺 Русская версия](#-русская-версия) | [🇬🇧 English version](#-english-version)
 

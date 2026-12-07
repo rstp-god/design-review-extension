@@ -136,9 +136,13 @@ test.describe('report export', () => {
       expect(html.suggestedFilename()).toMatch(filenameStem)
       expect(html.suggestedFilename()).toMatch(/\.html$/)
       await expect(report).toHaveURL(/\/report\.html\?session=session-fixture$/)
+      await expect(report).toHaveTitle('Design Review Helper (DRH)')
       await expect(report.getByTestId(TestId.ReportHtml)).toHaveText('Скачать HTML')
       const preview = report.getByTestId(TestId.ReportPreview)
       const content = preview.contentFrame()
+      await expect(content.getByRole('heading', { level: 1 })).toHaveText(
+        'Design Review Helper (DRH)',
+      )
       await expect(content.locator('article')).toHaveCount(5)
       const file = await downloadFile(html)
       const actual = await readFile(file, 'utf8')
@@ -257,6 +261,10 @@ test.describe('report export', () => {
       host.getByTestId(TestId.IssuesExportHtml).click(),
     )
     const preview = html.page.getByTestId(TestId.ReportPreview).contentFrame()
+    await expect(html.page).toHaveTitle('Design Review Helper (DRH)')
+    await expect(preview.getByRole('heading', { level: 1 })).toHaveText(
+      'Design Review Helper (DRH)',
+    )
     await expect(preview.locator('html')).toHaveAttribute('lang', 'en')
     await expect(preview.locator('article')).toContainText(issue.text)
     await expect(preview.locator('nav')).toHaveCount(0)

@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "vite",
     "dev:content": "vite build -c vite.content.config.ts --watch",
-    "build": "tsc -b && vite build && vite build -c vite.content.config.ts",
+    "build": "tsc -b && vite build && DRH_PACKAGE=1 vite build -c vite.content.config.ts",
     "build:e2e": "tsc -b && VITE_E2E=1 vite build && VITE_E2E=1 vite build -c vite.content.config.ts",
     "bundle:report": "node scripts/bundle-report.mjs",
     "lint": "biome lint .",

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fieldwork — Component library</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="wordmark" href="/" aria-label="Fieldwork home">
+        <span class="brand-mark" aria-hidden="true">✳</span> Fieldwork
+      </a>
+      <nav aria-label="Library">
+        <div class="collection-nav">
+          <button type="button" class="nav-link" aria-controls="collection-menu">
+            Components <span aria-hidden="true">⌄</span>
+          </button>
+          <ul id="collection-menu" class="dropdown">
+            <li><a href="#buttons">Buttons and actions</a></li>
+            <li><a href="#inputs">Forms and inputs</a></li>
+            <li><a href="#feedback">Feedback and status</a></li>
+          </ul>
+        </div>
+        <a class="nav-link" href="#collections">Collections</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="page-heading">
+        <div class="hero-copy">
+          <p class="eyebrow">Fieldwork Design System</p>
+          <h1 id="page-heading">Component library</h1>
+          <p class="intro">Reusable building blocks for an interface that feels familiar at every step.</p>
+          <a id="browse-components" href="#collections">Browse components <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-sheet art-sheet-back"></div>
+          <div class="art-sheet art-sheet-front">
+            <b>Aa</b>
+            <div class="swatches"><i></i><i></i><i></i><i></i></div>
+            <div class="art-line"></div>
+            <div class="art-line art-line-short"></div>
+          </div>
+        </div>
+      </section>
+      <section id="collections" aria-labelledby="collections-heading">
+        <div class="section-title">
+          <h2 id="collections-heading">Collections</h2>
+          <span>24 components</span>
+        </div>
+        <article class="card" id="buttons">
+          <div class="preview preview-actions" aria-hidden="true">
+            <div id="actions">
+              <span class="example-primary">Continue <b>→</b></span>
+              <span class="example-secondary">Cancel</span>
+            </div>
+          </div>
+          <div class="card-copy">
+            <h3>Buttons and actions</h3>
+            <p>6 components</p>
+          </div>
+        </article>
+        <article class="card" id="inputs">
+          <div class="preview preview-inputs" aria-hidden="true">
+            <div><span>Project name</span><span class="example-input">New workspace</span></div>
+          </div>
+          <div class="card-copy">
+            <h3>Forms and inputs</h3>
+            <p>10 components</p>
+          </div>
+        </article>
+        <article class="card" id="feedback">
+          <div class="preview" aria-hidden="true">
+            <div id="status">
+              <span class="example-status"><b>✓</b> Changes saved</span>
+            </div>
+          </div>
+          <div class="card-copy">
+            <h3>Feedback and status</h3>
+            <p>8 components</p>
+          </div>
+        </article>
+        <article class="card">
+          <div class="preview preview-tokens" aria-hidden="true">
+            <div class="swatches"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="card-copy">
+            <h3>Color tokens</h3>
+            <p>Semantic palette</p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

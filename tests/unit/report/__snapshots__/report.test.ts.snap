@@ -4,8 +4,8 @@ exports[`report model and HTML > renders self-contained markup with escaped valu
 "<body>
 <main>
 <header class="report-head">
-  <p class="brand">Design Review</p>
-  <h1>Design review</h1>
+  <p class="report-type">Design review</p>
+  <h1>Design Review Helper (DRH)</h1>
   <p class="subject"><code>https://shop.example.ru:8443</code> <span>By domain</span></p>
   <dl><div><dt>Date</dt><dd>Oct 26, 2026, 2:20 PM</dd></div><div><dt>Reviewer</dt><dd>A &amp; B</dd></div><div><dt>Browser</dt><dd>test</dd></div><div><dt>Pages</dt><dd>1</dd></div></dl>
   <div class="counts"><strong>1 issue</strong>

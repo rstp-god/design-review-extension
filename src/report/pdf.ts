@@ -105,8 +105,8 @@ async function issueBlock(issue: ReportIssue, labels: Report['labels']): Promise
 
 export async function renderPdf(report: Report): Promise<Blob> {
   const content: Content[] = [
-    { text: report.brand, fontSize: 10, color: muted, margin: [0, 0, 0, 4] },
-    { text: report.title, fontSize: 24, bold: true },
+    { text: report.title, fontSize: 10, color: muted, margin: [0, 0, 0, 4] },
+    { text: report.brand, fontSize: 24, bold: true },
     { text: report.url, fontSize: 11 },
     { text: report.subject, fontSize: 9, color: muted, margin: [0, 2, 0, 10] },
     ...report.metadata.map(([label, value]) => ({ text: `${label} · ${value}`, fontSize: 10 })),
@@ -143,7 +143,7 @@ export async function renderPdf(report: Report): Promise<Blob> {
   if (!report.pages.length) content.push(report.labels.empty)
 
   const definition: TDocumentDefinitions = {
-    info: { title: report.title, creator: report.brand },
+    info: { title: report.brand, creator: report.brand },
     pageSize: 'A4',
     pageMargins: [42, 40, 42, 40],
     defaultStyle: { font: 'Inter', fontSize: 10, color: '#111827' },

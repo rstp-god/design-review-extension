@@ -106,7 +106,11 @@ export function createChromeMock() {
     id: MOCK_EXTENSION_ID,
     getURL: (path: string) => `chrome-extension://${MOCK_EXTENSION_ID}/${path}`,
     lastError: undefined as chrome.runtime.LastError | undefined,
-    getManifest: vi.fn(() => ({ manifest_version: 3, name: 'Design Review', version: '0.1.0' })),
+    getManifest: vi.fn(() => ({
+      manifest_version: 3,
+      name: 'Design Review Helper (DRH)',
+      version: '0.1.0',
+    })),
     onMessage,
     /**
      * Delivers to `onMessage` listeners like Chrome: the first listener that calls `sendResponse`

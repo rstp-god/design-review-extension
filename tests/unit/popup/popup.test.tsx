@@ -7,6 +7,7 @@ import { makeSession, makeSettingsEnvelope } from '@tests/fixtures/data'
 import { type ChromeMock, installChromeMock, mockTab } from '@tests/mocks/chrome'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UiLanguage } from '@/i18n/resolveLanguage'
 import { SETTINGS_KEY } from '@/shared/constants'
 import { createMessageListener, type MessageHandlers } from '@/shared/messaging'
 import type { SessionSummary } from '@/shared/model'
@@ -56,7 +57,7 @@ function background(mock: ChromeMock, sessions: SessionSummary[], extra: Message
  * A fresh module registry per test: the settings store is a module singleton bound to the chrome
  * mock at creation. Everything with React context must come from the same registry as `App`.
  */
-async function renderPopup() {
+async function renderPopup(language: UiLanguage = 'en') {
   vi.resetModules()
   const [{ App }, { FloatingRootProvider }, { createI18n }] = await Promise.all([
     import('@/popup/App'),
@@ -65,7 +66,7 @@ async function renderPopup() {
   ])
   const floating = document.createElement('div')
   document.body.append(floating)
-  const i18n = createI18n('en')
+  const i18n = createI18n(language)
   const result = render(
     <I18nextProvider i18n={i18n}>
       <FloatingRootProvider container={floating}>
@@ -95,19 +96,26 @@ describe('popup', () => {
     document.body.innerHTML = ''
   })
 
-  it('first run: onboarding, start button, no recent sessions', async () => {
-    background(mock, [])
-    await renderPopup()
+  it.each([
+    { language: 'en', start: 'Start review', storage: '12.4 MB' },
+    { language: 'ru', start: 'Начать ревью', storage: '12,4 МБ' },
+  ] as const)(
+    'first run ($language): brand, onboarding, start button, no recent sessions',
+    async ({ language, start, storage }) => {
+      background(mock, [])
+      await renderPopup(language)
 
-    expect(screen.getByTestId(TestId.PopupOnboarding)).toBeInTheDocument()
-    expect(screen.getByTestId(TestId.PopupSessionHost)).toHaveTextContent('shop.example.ru')
-    expect(screen.getByTestId(TestId.PopupStart)).toHaveTextContent('Start review')
-    expect(screen.getByTestId(TestId.PopupStart)).toBeEnabled()
-    expect(screen.queryByTestId(TestId.PopupRecent)).toBeNull()
-    expect(screen.getByTestId(TestId.PopupShortcut)).toHaveTextContent('Alt')
-    expect(screen.getByTestId(TestId.PopupStorage)).toHaveTextContent('12.4 MB')
-    expect(screen.getByTestId(TestId.PopupVersion)).toHaveTextContent('v0.1.0')
-  })
+      expect(screen.getByRole('heading', { name: 'Design Review Helper (DRH)' })).toBeVisible()
+      expect(screen.getByTestId(TestId.PopupOnboarding)).toBeInTheDocument()
+      expect(screen.getByTestId(TestId.PopupSessionHost)).toHaveTextContent('shop.example.ru')
+      expect(screen.getByTestId(TestId.PopupStart)).toHaveTextContent(start)
+      expect(screen.getByTestId(TestId.PopupStart)).toBeEnabled()
+      expect(screen.queryByTestId(TestId.PopupRecent)).toBeNull()
+      expect(screen.getByTestId(TestId.PopupShortcut)).toHaveTextContent('Alt')
+      expect(screen.getByTestId(TestId.PopupStorage)).toHaveTextContent(storage)
+      expect(screen.getByTestId(TestId.PopupVersion)).toHaveTextContent('v0.1.0')
+    },
+  )
 
   it('no session here but sessions elsewhere: no onboarding, recent list, scope from settings', async () => {
     await mock.storage.sync.set({ [SETTINGS_KEY]: makeSettingsEnvelope({ sessionScope: 'page' }) })

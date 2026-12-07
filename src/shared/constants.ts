@@ -1,5 +1,5 @@
 /** Product name. Not translated: it is the brand and is shown as-is in every locale. */
-export const APP_NAME = 'Design Review'
+export const APP_NAME = 'Design Review Helper (DRH)'
 
 /**
  * Output name of the content script bundle (built by vite.content.config.ts). The background

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Design Review",
+    "message": "Design Review Helper (DRH)",
     "description": "Extension name shown in the Chrome Web Store and chrome://extensions. Max 75 characters."
   },
   "extDescription": {
@@ -8,7 +8,7 @@
     "description": "Short description from the manifest. Max 132 characters."
   },
   "extActionTitle": {
-    "message": "Design Review — start a review",
+    "message": "Design Review Helper (DRH) — start a review",
     "description": "Tooltip on the toolbar button that opens the popup."
   },
   "cmdToggleReview": {
