@@ -16,7 +16,7 @@ test('E2E build loads in Chromium: service worker registers, popup renders, fixt
 
     const page = await context.newPage()
     await page.goto(extensionUrl(await getExtensionId(context), 'src/popup/index.html'))
-    await expect(page.getByRole('heading', { name: 'Design Review' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Design Review Helper (DRH)' })).toBeVisible()
 
     await page.goto(FIXTURE_SITE_URL)
     await expect(page).toHaveTitle(/fixture/i)

@@ -1,6 +1,8 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import zip from 'vite-plugin-zip-pack'
+import pkg from './package.json' with { type: 'json' }
 import { CONTENT_SCRIPT_FILE } from './src/shared/constants.ts'
 
 /**
@@ -29,7 +31,18 @@ export default defineConfig(({ mode }) => ({
       '@tests': path.resolve(import.meta.dirname, 'tests'),
     },
   },
-  plugins: [tailwindcss()],
+  plugins: [
+    tailwindcss(),
+    !isE2E &&
+      process.env.DRH_PACKAGE === '1' &&
+      zip({
+        outDir: 'release',
+        outFileName: `design-review-${pkg.version}.zip`,
+        done(error) {
+          if (error) throw error
+        },
+      }),
+  ],
   build: {
     outDir: isE2E ? 'dist-e2e' : 'dist',
     // The crxjs build empties the directory first; this one only adds `content.js` to it.

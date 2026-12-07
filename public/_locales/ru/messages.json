@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Design Review",
+    "message": "Design Review Helper (DRH)",
     "description": "Имя расширения в Chrome Web Store и chrome://extensions. Не длиннее 75 символов."
   },
   "extDescription": {
@@ -8,7 +8,7 @@
     "description": "Короткое описание из манифеста. Не длиннее 132 символов."
   },
   "extActionTitle": {
-    "message": "Design Review — начать ревью",
+    "message": "Design Review Helper (DRH) — начать ревью",
     "description": "Подсказка на кнопке в тулбаре, открывающей попап."
   },
   "cmdToggleReview": {

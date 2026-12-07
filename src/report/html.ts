@@ -61,14 +61,14 @@ export function renderHtml(report: Report): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>${escapeHtml(report.title)}</title>
+<title>${escapeHtml(report.brand)}</title>
 <style>${typefaces}\n${css}</style>
 </head>
 <body>
 <main>
 <header class="report-head">
-  <p class="brand">${escapeHtml(report.brand)}</p>
-  <h1>${escapeHtml(report.title)}</h1>
+  <p class="report-type">${escapeHtml(report.title)}</p>
+  <h1>${escapeHtml(report.brand)}</h1>
   <p class="subject"><code>${escapeHtml(report.url)}</code> <span>${escapeHtml(report.subject)}</span></p>
   ${definitionList(report.metadata)}
   <div class="counts"><strong>${escapeHtml(report.issueCount)}</strong>

@@ -55,7 +55,7 @@ describe('overlay app', () => {
 
     const toolbar = q.byTestId('toolbar')
     expect(toolbar).toHaveAttribute('role', 'toolbar')
-    expect(toolbar).toHaveAttribute('aria-label', 'Design Review toolbar')
+    expect(toolbar).toHaveAttribute('aria-label', 'Design Review Helper (DRH) toolbar')
 
     for (const id of ['toolbar-export']) {
       expect(q.byTestId(id), id).toHaveAttribute('aria-disabled', 'true')

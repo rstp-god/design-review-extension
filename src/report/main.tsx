@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { resolveLanguage } from '@/i18n/resolveLanguage'
 import { getUILanguage } from '@/services/chrome/i18n'
+import { APP_NAME } from '@/shared/constants'
 import { parseReportFormat, type ReportFormat, sendToBackground } from '@/shared/messaging'
 import { defaultSettings } from '@/shared/model'
 import { readSettings } from '@/store/settingsStorage'
@@ -66,7 +67,7 @@ function ReportView({
   return (
     <>
       <header className="controls">
-        <h1>{t('title')}</h1>
+        <h1>{report.brand}</h1>
         <div className="actions" ref={startDownload}>
           <button type="button" data-testid={TestId.ReportHtml} onClick={downloadHtml}>
             {t('html')}
@@ -102,7 +103,7 @@ async function main(host: HTMLElement) {
   const settings = await readSettings(uiLanguage).catch(() => defaultSettings(uiLanguage))
   const t = await createReportI18n(settings.reportLang)
   document.documentElement.lang = settings.reportLang
-  document.title = t('title')
+  document.title = APP_NAME
   const root = createRoot(host)
   const status = (key: 'loading' | 'failed' | 'missing') => {
     root.render(

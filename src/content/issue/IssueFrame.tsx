@@ -106,7 +106,7 @@ export function IssueFrame({
         frame.current = element
         refs.setFloating(element)
       }}
-      title="Design Review"
+      title="Design Review Helper (DRH)"
       data-testid="issue-frame"
       src={ready ? src : undefined}
       onLoad={() => {
