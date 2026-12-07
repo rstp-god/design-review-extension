@@ -97,7 +97,12 @@ export const issueSchema = z.object({
   clipped: z.optional(z.boolean()),
   scroll: z.object({ x: z.number(), y: z.number() }),
   styles: z.optional(z.record(z.string(), z.string())),
-  shots: z.object({ cropId: z.string(), viewportId: z.string() }),
+  shots: z.object({
+    cropId: z.string(),
+    viewportId: z.string(),
+    /** Number drawn into the original images, when it differs from the current issue number. */
+    number: z.optional(positiveInt()),
+  }),
   status: z.enum(['open', 'resolved']),
   external: z.optional(z.object({ tracker: z.string(), key: z.string(), url: z.string() })),
   createdAt: z.string(),

@@ -8,6 +8,29 @@
       "page": "Each page is its own session and its own report. Applies to new sessions."
     }
   },
+  "migration": {
+    "toDomain": "Move to a domain session?",
+    "toPage": "Split into page sessions?",
+    "fromPage": "The current page, {{path}}, has {{issues}}.",
+    "fromDomain": "{{host}} has {{issues}} across {{pages}}. Each page will have its own session.",
+    "fileTitle": "Change the scope for local files?",
+    "fileText": "Scope changes on local files apply to future reviews.",
+    "onlyNew": "Only for new sessions",
+    "working": "Working…",
+    "moveCount": "Move {{count}}",
+    "move": "Move",
+    "include": "Also move {{sessions}} on this site · {{issues}}",
+    "domainExists": "The domain session already has {{issues}}.",
+    "newSession": "New session",
+    "existingSession": "Existing ({{count}})",
+    "renumber": "Issue numbers will change. Earlier reports may differ.",
+    "exportFirst": "Export the report first",
+    "failed": "Could not change the scope. Try again.",
+    "settingFailed": "Could not save the selected scope. Try again.",
+    "movedSettingFailed": "Issues moved. Could not save the selected scope. Select it again.",
+    "stale": "The page or sessions changed. Check the current details before confirming.",
+    "exportFailed": "Could not open the report. Try again."
+  },
   "report": {
     "title": "Report",
     "reviewer": "Reviewer name",

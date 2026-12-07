@@ -21,6 +21,7 @@ export interface DialogProps {
   actions: ReactNode
   /** `sheet`: pinned to the bottom (popup); `center`: centered (overlay). */
   position?: 'sheet' | 'center'
+  className?: string
   children?: ReactNode
 }
 
@@ -36,6 +37,7 @@ export function Dialog({
   description,
   actions,
   position = 'sheet',
+  className,
   children,
 }: DialogProps) {
   const root = useFloatingRoot()
@@ -81,6 +83,7 @@ export function Dialog({
               position === 'sheet'
                 ? 'rounded-t-2xl border-t border-border'
                 : 'max-w-[360px] rounded-2xl border border-border',
+              className,
             )}
           >
             <h2 id={titleId} className="m-0 text-lg font-semibold">

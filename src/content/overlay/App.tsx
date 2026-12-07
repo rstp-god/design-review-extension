@@ -188,14 +188,23 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
       setSelection(null)
       if (useOverlayStore.getState().snapshotPhase === 'snapshot') snapshot.exit()
       const sequence = ++navigationSequence.current
-      const current = useOverlayStore.getState().session
-      const scope = current?.session.scope ?? useSettingsStore.getState().sessionScope
+      const state = useOverlayStore.getState()
+      const scope =
+        state.reviewScope ??
+        state.session?.session.scope ??
+        useSettingsStore.getState().sessionScope
+      const version = state.migrationVersion
       if (scope === 'domain') return
       useOverlayStore.getState().setSession(null)
       void sendToBackground('session/get', { scope, key: sessionKey(url, scope) })
         .then((session) => {
-          if (sequence === navigationSequence.current)
-            useOverlayStore.getState().setSession(session)
+          const live = useOverlayStore.getState()
+          if (
+            sequence === navigationSequence.current &&
+            version === live.migrationVersion &&
+            (live.reviewScope === null || live.reviewScope === scope)
+          )
+            live.setSession(session)
         })
         .catch(() => useOverlayStore.getState().showToast('issue.failed'))
     })
@@ -234,17 +243,28 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
     async (text: string, severity: Severity) => {
       if (!selection) return
       const selected = selection
-      const path = normalizePath(new URL(selected.url).pathname)
+      const url = new URL(selected.url)
+      const path = normalizePath(url.pathname)
+      const before = useOverlayStore.getState()
+      const reviewChanged = () => {
+        const { reviewScope, migrationVersion } = useOverlayStore.getState()
+        return migrationVersion !== before.migrationVersion || reviewScope !== before.reviewScope
+      }
+      const closeForm = () =>
+        setSelection((current) => (current?.operationId === selected.operationId ? null : current))
       const ensurePage = () => {
         if (
+          reviewChanged() ||
           normalizePath(location.pathname) !== path ||
-          location.origin !== new URL(selected.url).origin
+          location.origin !== url.origin
         )
-          throw new Error('Page changed')
+          throw new Error('Review or page changed')
       }
       ensurePage()
       const settings = useSettingsStore.getState()
-      const scope = useOverlayStore.getState().session?.session.scope ?? settings.sessionScope
+      const scope = before.reviewScope ?? before.session?.session.scope ?? settings.sessionScope
+      const key = sessionKey(selected.url, scope)
+      const observedId = before.session?.session.key === key ? before.session.session.id : null
       const frozen = snapshot.snapshot
       const view = frozen?.viewport ?? { w: window.innerWidth, h: window.innerHeight }
       const scroll = frozen?.scroll ?? { x: window.scrollX, y: window.scrollY }
@@ -264,8 +284,11 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
           throw new Error('Viewport changed')
         const current = await sendToBackground('session/get', {
           scope,
-          key: sessionKey(selected.url, scope),
+          key,
         })
+        ensurePage()
+        if (observedId && observedId !== current?.session.id)
+          throw new Error('Review session changed')
         let number = current?.session.nextNumber ?? 1
         const draft = {
           pageUrl: selected.url,
@@ -297,6 +320,7 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
           const payload = {
             operationId: selected.operationId,
             scope,
+            expectedSessionId: current?.session.id ?? null,
             expectedNumber: number,
             draft: { ...draft, clipped: shots.clipped },
             crop: shots.crop,
@@ -307,15 +331,17 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
             result = await sendToBackground('issue/create', payload)
           } catch (error) {
             if (!(error instanceof MessageError) || error.code !== 'timeout') throw error
+            ensurePage()
             result = await sendToBackground('issue/create', payload)
           }
           if (result.status === 'conflict') {
             number = result.nextNumber
             continue
           }
-          if (sessionKey(location.href, scope) === result.summary.session.key) {
+          closeForm()
+          if (reviewChanged()) return
+          if (sessionKey(location.href, scope) === result.summary.session.key)
             useOverlayStore.getState().setSession(result.summary)
-          }
           setMarkers((previous) => [
             ...previous,
             {
@@ -330,9 +356,6 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
               frozen: Boolean(frozen),
             },
           ])
-          setSelection((currentSelection) =>
-            currentSelection?.operationId === selected.operationId ? null : currentSelection,
-          )
           return
         }
         throw new Error('Concurrent issue creation')
@@ -345,6 +368,28 @@ function Review({ host, onExit }: Omit<AppProps, 'language'>) {
 
   const activeSession = useOverlayStore((state) => state.session?.session.id)
   const pagePath = useOverlayStore((state) => state.pagePath)
+  const migrationVersion = useOverlayStore((state) => state.migrationVersion)
+  const hasMarkers = markers.length > 0
+  useEffect(() => {
+    if (!migrationVersion || !activeSession || !hasMarkers) return
+    let cancelled = false
+    void sendToBackground('issue/list', { sessionId: activeSession })
+      .then((issues) => {
+        if (cancelled) return
+        const byId = new Map(issues.map((issue) => [issue.id, issue]))
+        setMarkers((previous) =>
+          previous.map((marker) => {
+            const issue = byId.get(marker.id)
+            return issue ? { ...marker, sessionId: issue.sessionId, number: issue.number } : marker
+          }),
+        )
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activeSession, hasMarkers, migrationVersion])
+
   void layout
 
   return (

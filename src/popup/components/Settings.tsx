@@ -1,4 +1,4 @@
-import { TestId, testIds } from '@tests/constants/testIds'
+import { MigrationTestId, TestId, testIds } from '@tests/constants/testIds'
 import { ChevronLeft } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,14 +22,16 @@ import {
 } from '@/shared/model'
 import { useSettingsStore } from '@/store/settings'
 import { Button, Checkbox, Dialog, KeyCombo, Segmented, SeverityDot } from '@/ui'
+import { useScopeMigration } from '../useScopeMigration'
 import { Header } from './Header'
+import { MigrateDialog } from './MigrateDialog'
 import { SectionLabel } from './SectionLabel'
 
 export interface SettingsProps {
   onBack: () => void
 }
 
-/** Settings screen (spec 3.10, screens.md §02). Every change is saved immediately. */
+/** Settings screen (spec 3.10, screens.md §02). Scope changes may require confirmation. */
 export function Settings({ onBack }: SettingsProps) {
   const { t, i18n } = useTranslation('settings')
   const { t: tCommon } = useTranslation('common')
@@ -45,6 +47,8 @@ export function Settings({ onBack }: SettingsProps) {
       .then(setUsage)
       .catch(() => setUsage(null))
   }
+
+  const migration = useScopeMigration(loadUsage)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: load once on mount
   useEffect(() => {
@@ -111,14 +115,19 @@ export function Settings({ onBack }: SettingsProps) {
                 value: scope,
                 label: tCommon(`scope.${scope}`),
               }))}
-              value={settings.sessionScope}
-              onChange={(sessionScope) => update({ sessionScope })}
+              value={migration.scope ?? settings.sessionScope}
+              onChange={migration.change}
             />
           )}
         </Field>
         <p className="m-0 text-label text-fg-muted">
           {t(`sessions.hint.${settings.sessionScope}`)}
         </p>
+        {migration.error && !migration.dialog && (
+          <p role="alert" data-testid={MigrationTestId.Error} className="m-0 text-sm text-danger">
+            {t(`migration.${migration.error}`)}
+          </p>
+        )}
       </Section>
 
       <Section title={t('report.title')}>
@@ -349,6 +358,19 @@ export function Settings({ onBack }: SettingsProps) {
         )}
       </Section>
 
+      {migration.dialog && (
+        <MigrateDialog
+          preview={migration.dialog.preview}
+          error={migration.error}
+          busy={migration.busy}
+          includeSiblings={migration.includeSiblings}
+          onIncludeSiblings={migration.setIncludeSiblings}
+          onClose={migration.close}
+          onMigrate={migration.migrate}
+          onKeep={migration.keep}
+          onExport={migration.exportFirst}
+        />
+      )}
       <Dialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

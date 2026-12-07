@@ -91,6 +91,7 @@ describe('background review orchestration', () => {
     expect(open?.[1]).toEqual({
       type: 'review/open',
       payload: {
+        scope: 'domain',
         session: {
           session,
           issueCount: 1,
@@ -111,7 +112,7 @@ describe('background review orchestration', () => {
     const open = mock.tabs.sendMessage.mock.calls.find(
       ([, message]) => (message as { type: string }).type === 'review/open',
     )
-    expect(open?.[1]).toEqual({ type: 'review/open', payload: { session: null } })
+    expect(open?.[1]).toEqual({ type: 'review/open', payload: { scope: 'page', session: null } })
   })
 
   it('startReview refuses restricted pages before touching the tab', async () => {

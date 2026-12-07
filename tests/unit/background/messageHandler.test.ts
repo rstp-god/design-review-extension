@@ -155,6 +155,91 @@ describe('background message handler', () => {
     await expect(open(payload, { ...content, frameId: 1 })).rejects.toThrow()
   })
 
+  it('serves both original images to a private report already loading when its session moves', async () => {
+    const session = makeSession()
+    const issue = makeIssue()
+    await putSession(session)
+    await putIssue(issue)
+    for (const id of [issue.shots.cropId, issue.shots.viewportId]) {
+      await putBlob({ id, blob: new Blob(['RIFF0000WEBP'], { type: 'image/webp' }) })
+    }
+    const report = { id: mock.runtime.id, frameId: 0, url: mock.runtime.getURL('report.html') }
+    const get = handlers['report/get']
+    const images = handlers['report/images']
+    const preview = handlers['session/migrate/preview']
+    const migrate = handlers['session/migrate']
+    if (!get || !images || !preview || !migrate) throw new Error('Handlers missing')
+    const records = await get({ sessionId: session.id }, report)
+    if (!records) throw new Error('Report records missing')
+    const tabUrl = issue.pageUrl
+    mock.tabs.get.mockResolvedValue(mockTab({ id: 3, url: tabUrl }))
+    const context = { tabId: 3, tabUrl, toScope: 'page' } as const
+    const popup = { id: mock.runtime.id, url: mock.runtime.getURL('src/popup/index.html') }
+    const proposal = await preview(context, popup)
+    if (proposal?.status !== 'ready') throw new Error('Preview missing')
+    await expect(
+      migrate({ ...context, token: proposal.token, includeSiblings: false }, popup),
+    ).resolves.toMatchObject({ status: 'migrated', settingsSaved: true })
+
+    const params = { sessionId: records.session.id, issueId: records.issues[0].id }
+    const originalShots = records.issues[0].shots
+    await expect(images(params, report)).resolves.toEqual({ crop: null, viewport: null })
+    await expect(
+      images({ ...params, originalShots: { ...originalShots, viewportId: 'other' } }, report),
+    ).resolves.toEqual({ crop: null, viewport: null })
+    await expect(images({ ...params, originalShots }, report)).resolves.toEqual({
+      crop: 'data:image/webp;base64,UklGRjAwMDBXRUJQ',
+      viewport: 'data:image/webp;base64,UklGRjAwMDBXRUJQ',
+    })
+    await expect(images({ ...params, originalShots }, popup)).rejects.toThrow(
+      'Invalid report sender',
+    )
+  })
+
+  it('validates migration messages and confines them to the popup and the live tab', async () => {
+    const session = makeSession()
+    await putSession(session)
+    await putIssue(makeIssue())
+    const url = `${session.origin}/catalog/`
+    mock.tabs.get.mockResolvedValue(mockTab({ id: 3, url }))
+    const request = { tabId: 3, tabUrl: url, toScope: 'page' } as const
+    const popup = { id: mock.runtime.id, url: mock.runtime.getURL('src/popup/index.html') }
+    const preview = handlers['session/migrate/preview']
+    const migrate = handlers['session/migrate']
+    const setScope = handlers['session/scope/set']
+    if (!preview || !migrate || !setScope) throw new Error('Migration handlers missing')
+
+    const content = { ...popup, frameId: 0, url }
+    await expect(preview(request, content)).rejects.toThrow('Invalid settings sender')
+    await expect(setScope({ scope: 'page' }, content)).rejects.toThrow('Invalid settings sender')
+    await expect(preview(request, { ...popup, frameId: 3 })).rejects.toThrow(
+      'Invalid settings sender',
+    )
+    await expect(
+      preview({ ...request, tabUrl: 'https://other.example/catalog' }, popup),
+    ).rejects.toThrow('Review tab changed')
+
+    const result = await preview(request, popup)
+    if (result?.status !== 'ready') throw new Error('Preview missing')
+    const confirmation = { ...request, includeSiblings: false, token: result.token }
+    await expect(migrate(confirmation, content)).rejects.toThrow('Invalid settings sender')
+    await expect(
+      sendToBackground('session/migrate', { ...confirmation, tabId: -1 }),
+    ).rejects.toMatchObject({ code: 'invalid-request' })
+    mock.tabs.get.mockResolvedValue(mockTab({ id: 3, url: `${session.origin}/cart` }))
+    await expect(migrate(confirmation, popup)).resolves.toEqual({ status: 'stale', preview: null })
+    expect(await countSessions()).toBe(1)
+
+    const local = { ...request, tabUrl: 'file:///tmp/catalog.html' }
+    mock.tabs.get.mockResolvedValue(mockTab({ id: 3, url: local.tabUrl }))
+    await expect(preview(local, popup)).resolves.toEqual({ status: 'file' })
+    await expect(migrate({ ...confirmation, ...local }, popup)).resolves.toEqual({
+      status: 'stale',
+      preview: { status: 'file' },
+    })
+    expect(await countSessions()).toBe(1)
+  })
+
   it('reports a restricted page as a failed handler', async () => {
     mock.tabs.get.mockResolvedValue(mockTab({ id: 3, url: 'chrome://settings/' }))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

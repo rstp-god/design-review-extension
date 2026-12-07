@@ -27,7 +27,7 @@ export interface PopupData {
 /**
  * Everything the home screen shows, loaded once the settings store is hydrated (the current
  * session depends on the collection scope). Home is remounted when the user comes back from the
- * settings screen, so there is no separate reload path.
+ * settings screen; an external scope change also reloads the snapshot.
  */
 export function usePopupData(): PopupData {
   const hydrated = useSettingsStore((state) => state.hydrated)
@@ -66,8 +66,12 @@ export function usePopupData(): PopupData {
     }
   }, [])
 
+  // A scope notification may arrive just after the popup loaded a pre-migration snapshot.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sessionScope invalidates the snapshot.
   useEffect(() => {
+    if (!hydrated) return
     let cancelled = false
+    setSessions(null)
     void Promise.all([
       sendToBackground('session/list', {}).catch(() => null),
       sendToBackground('storage/usage', {}).catch(() => null),
@@ -80,7 +84,7 @@ export function usePopupData(): PopupData {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [hydrated, sessionScope])
 
   const restricted = isRestrictedUrl(tab?.url)
   const currentKey = tab?.url && !restricted ? sessionKey(tab.url, sessionScope) : null

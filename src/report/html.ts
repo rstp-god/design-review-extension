@@ -25,13 +25,17 @@ function figure(label: string, image: string | null, unavailable: string): strin
 }
 
 function article(issue: ReportIssue, labels: Report['labels']): string {
+  const shotNote = issue.shotNote
+    ? `<p class="viewport">${escapeHtml(issue.shotNote)}</p>
+  `
+    : ''
   return `<article>
   <header class="issue-head">
     <h3>#${issue.number} ${badge(issue.severity, issue.severityLabel)}</h3>
     ${issue.selector === null ? `<span>${escapeHtml(labels.area)}</span>` : `<code title="${escapeHtml(labels.selector)}">${escapeHtml(issue.selector)}</code>`}
   </header>
   <p class="issue-text" dir="auto">${escapeHtml(issue.text)}</p>
-  <div class="issue-visuals">
+  ${shotNote}<div class="issue-visuals">
     ${figure(labels.crop, issue.images.crop, labels.imageUnavailable)}
     <div>
       ${figure(labels.position, issue.images.viewport, labels.imageUnavailable)}

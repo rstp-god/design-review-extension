@@ -9,6 +9,7 @@ type Translate = Awaited<ReturnType<typeof createReportI18n>>
 
 export interface ReportIssue {
   number: number
+  shotNote?: string
   severity: Issue['severity']
   severityLabel: string
   text: string
@@ -83,6 +84,9 @@ export function buildReport(
     counts[issue.severity]++
     group.issues.push({
       number: issue.number,
+      ...(issue.shots.number !== undefined && issue.shots.number !== issue.number
+        ? { shotNote: t('shotNumber', { number: issue.shots.number }) }
+        : {}),
       severity: issue.severity,
       severityLabel: t(`common:severity.${issue.severity}`),
       text: issue.text,

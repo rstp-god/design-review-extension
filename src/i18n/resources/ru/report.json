@@ -1,4 +1,5 @@
 {
+  "shotNumber": "На снимке №{{number}}",
   "title": "Дизайн-ревью",
   "preview": "Превью отчёта",
   "html": "Скачать HTML",

@@ -21,7 +21,7 @@ export interface BlobRecord {
   blob: Blob
 }
 
-interface DesignReviewDB extends DBSchema {
+export interface DesignReviewDB extends DBSchema {
   sessions: {
     key: string
     value: ReviewSession
@@ -135,10 +135,20 @@ export async function getReportRecords(sessionId: string): Promise<ResponseOf<'r
   return session ? { session, issues } : null
 }
 
-export async function getReportBlobs(sessionId: string, issueId: string) {
+export async function getReportBlobs(
+  sessionId: string,
+  issueId: string,
+  originalShots?: Issue['shots'],
+) {
   const tx = (await getDb()).transaction(['issues', 'blobs'])
   const issue = await tx.objectStore('issues').get(issueId)
-  if (!issue || issue.sessionId !== sessionId) {
+  // A report may have loaded the issue before it moved. Its original image IDs still
+  // identify both immutable WebPs after the transaction changed the owning session.
+  const matchesSnapshot =
+    originalShots &&
+    issue?.shots.cropId === originalShots.cropId &&
+    issue.shots.viewportId === originalShots.viewportId
+  if (!issue || (issue.sessionId !== sessionId && !matchesSnapshot)) {
     await tx.done
     return [undefined, undefined] as const
   }
@@ -224,8 +234,13 @@ export async function getSessionSummaryByKey(
   scope: SessionScope,
   key: string,
 ): Promise<SessionSummary | null> {
-  const session = await getSessionByKey(scope, key)
-  return session ? getSessionSummary(session) : null
+  const tx = (await getDb()).transaction(['sessions', 'issues'])
+  const session = await tx.objectStore('sessions').index('by-scope-key').get([scope, key])
+  const issues = session
+    ? await tx.objectStore('issues').index('by-session').getAll(session.id)
+    : []
+  await tx.done
+  return session ? summarize(session, issues) : null
 }
 
 /** Allocate a number and persist the whole issue together, or write nothing. */
@@ -254,6 +269,10 @@ export async function createIssue(
     return { status: 'created', issue: existing, summary: summarize(session, savedIssues) }
   }
   let session = await sessions.index('by-scope-key').get([request.scope, key])
+  if (request.expectedSessionId && session?.id !== request.expectedSessionId) {
+    await tx.done
+    throw new Error('Review session changed')
+  }
   const nextNumber = session?.nextNumber ?? 1
   if (nextNumber !== request.expectedNumber) {
     await tx.done
@@ -304,6 +323,12 @@ export async function createIssue(
 }
 
 export async function listSessionSummaries(): Promise<SessionSummary[]> {
-  const sessions = await listSessions()
-  return Promise.all(sessions.map((session) => getSessionSummary(session)))
+  const tx = (await getDb()).transaction(['sessions', 'issues'])
+  const sessions = (await tx.objectStore('sessions').index('by-updatedAt').getAll()).reverse()
+  const bySession = tx.objectStore('issues').index('by-session')
+  const summaries = await Promise.all(
+    sessions.map(async (session) => summarize(session, await bySession.getAll(session.id))),
+  )
+  await tx.done
+  return summaries
 }

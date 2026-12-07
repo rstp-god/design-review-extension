@@ -25,6 +25,10 @@ export async function getTab(tabId: number): Promise<Tab | null> {
   }
 }
 
+export async function listTabs(): Promise<Tab[]> {
+  return requireChrome('tabs').tabs.query({})
+}
+
 export async function findTabsByUrl(url: string): Promise<Tab[]> {
   return requireChrome('tabs').tabs.query({ url })
 }
