@@ -1,4 +1,5 @@
 {
+  "shotNumber": "On the screenshot: #{{number}}",
   "title": "Design review",
   "preview": "Report preview",
   "html": "Download HTML",

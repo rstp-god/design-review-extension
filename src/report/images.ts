@@ -22,8 +22,12 @@ async function usableImage(data: string | null): Promise<string | null> {
 export async function loadImages(sessionId: string, issues: Issue[]) {
   const result = new Map<string, ReportImages>()
   // Two images per response keep the message size bounded by one issue, even for large sessions.
-  for (const { id } of issues) {
-    const data = await sendToBackground('report/images', { sessionId, issueId: id })
+  for (const { id, shots } of issues) {
+    const data = await sendToBackground('report/images', {
+      sessionId,
+      issueId: id,
+      originalShots: shots,
+    })
     const [crop, viewport] = await Promise.all([usableImage(data.crop), usableImage(data.viewport)])
     result.set(id, { crop, viewport })
   }

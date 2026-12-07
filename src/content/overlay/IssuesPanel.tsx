@@ -37,6 +37,7 @@ export function IssuesPanel({
   const id = session?.session.id
   const pageIdentity = useRef({ id, path })
   const refresh = useCallback(async () => {
+    const id = session?.session.id
     const request = ++sequence.current
     if (!id) {
       setIssues([])
@@ -70,13 +71,13 @@ export function IssuesPanel({
     } finally {
       if (request === sequence.current) setLoading(false)
     }
-  }, [id])
+  }, [session])
   useEffect(() => {
-    if (session?.issueCount !== undefined || !id) void refresh()
+    void refresh()
     return () => {
       sequence.current++
     }
-  }, [refresh, id, session?.issueCount])
+  }, [refresh])
   useEffect(() => {
     close.current?.focus()
   }, [])
@@ -127,14 +128,16 @@ export function IssuesPanel({
   const remove = async () => {
     if (!id || !deleting) return
     try {
+      const version = useOverlayStore.getState().migrationVersion
       const summary = await sendToBackground('issue/delete', {
         sessionId: id,
         issueId: deleting.id,
       })
       onChanged(deleting.id, null)
-      useOverlayStore.getState().setSession(summary)
+      const live = useOverlayStore.getState()
+      if (live.migrationVersion !== version || live.session?.session.id !== id) return
+      live.setSession(summary)
       setDeleting(null)
-      await refresh()
     } catch {
       setError(true)
     }
@@ -298,6 +301,11 @@ export function IssuesPanel({
         {preview && (
           <>
             {crops[preview.id] && <img src={crops[preview.id]} alt={t('panel.preview')} />}
+            {preview.shots.number !== undefined && preview.shots.number !== preview.number && (
+              <p className="m-0 text-sm text-fg-muted">
+                {t('panel.shotNumber', { number: preview.shots.number })}
+              </p>
+            )}
             {preview.pagePath !== path && validUrl(preview.pageUrl) && (
               <a href={validUrl(preview.pageUrl)} target="_blank" rel="noopener noreferrer">
                 {preview.pageUrl}
@@ -331,6 +339,7 @@ export function IssuesPanel({
           onCancel={() => setEditing(null)}
           onSave={async (text, severity) => {
             if (!id) throw new Error('Session missing')
+            const version = useOverlayStore.getState().migrationVersion
             const summary = await sendToBackground('issue/update', {
               sessionId: id,
               issueId: editing.id,
@@ -338,9 +347,10 @@ export function IssuesPanel({
               severity,
             })
             onChanged(editing.id, severity)
-            useOverlayStore.getState().setSession(summary)
+            const live = useOverlayStore.getState()
+            if (live.migrationVersion !== version || live.session?.session.id !== id) return
+            live.setSession(summary)
             setEditing(null)
-            await refresh()
           }}
         />
       )}

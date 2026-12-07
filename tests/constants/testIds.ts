@@ -136,3 +136,11 @@ export const testIds = {
   pickerShield: (index: number) => `picker-shield-${index}`,
   areaHandle: (corner: string) => `area-handle-${corner}`,
 } as const
+
+export const MigrationTestId = {
+  Confirm: 'migrate-confirm',
+  Keep: 'migrate-keep',
+  Export: 'migrate-export',
+  Siblings: 'migrate-siblings',
+  Error: 'migrate-error',
+} as const

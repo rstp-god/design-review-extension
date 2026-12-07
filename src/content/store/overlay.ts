@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { OverlayKey } from '@/content/i18n'
 import type { Point } from '@/content/position'
 import type { TranslateOptions } from '@/i18n/lite'
-import type { SessionSummary } from '@/shared/model'
+import type { SessionScope, SessionSummary } from '@/shared/model'
 
 /** Active instrument of the toolbar; it survives a snapshot and the way back. */
 export type Tool = 'none' | 'picker' | 'area'
@@ -42,6 +42,10 @@ export interface ToastState {
 /** Overlay state for one page load. Nothing here is persisted except what toolbarState.ts saves. */
 export interface OverlayState {
   session: SessionSummary | null
+  /** The scope of this running review, including when its active page has no session yet. */
+  reviewScope: SessionScope | null
+  /** Invalidates lookups and saves that started before the scope migration. */
+  migrationVersion: number
   /** Normalized pathname of the current page; follows SPA navigation. */
   pagePath: string
   collapsed: boolean
@@ -83,6 +87,8 @@ let toastSequence = 0
 
 export const useOverlayStore = create<OverlayState>()((set) => ({
   session: null,
+  reviewScope: null,
+  migrationVersion: 0,
   pagePath: '/',
   collapsed: false,
   position: null,

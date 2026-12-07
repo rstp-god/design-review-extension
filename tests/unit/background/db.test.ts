@@ -184,6 +184,7 @@ describe('background db', () => {
     const request = {
       operationId: 'operation-1',
       scope: 'domain' as const,
+      expectedSessionId: null,
       expectedNumber: 1,
       draft: {
         pageUrl: sample.pageUrl,
@@ -236,6 +237,7 @@ describe('background db', () => {
     const request = {
       operationId: 'a',
       scope: 'domain' as const,
+      expectedSessionId: null,
       expectedNumber: 1,
       draft,
       crop: 'data:image/webp;base64,',

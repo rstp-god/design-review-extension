@@ -1,8 +1,15 @@
+import { getUILanguage } from '@/services/chrome/i18n'
 import { extensionUrl, requireChrome } from '@/services/chrome/runtime'
-import { createTab } from '@/services/chrome/tabs'
+import { createTab, getTab } from '@/services/chrome/tabs'
 import { REPORT_PAGE } from '@/shared/constants'
-import { createMessageListener, type MessageHandlers } from '@/shared/messaging'
-import { normalizePath, sessionKey } from '@/shared/sessionKey'
+import {
+  createMessageListener,
+  type MessageHandlers,
+  type RequestOf,
+  type ResponseOf,
+} from '@/shared/messaging'
+import { isRestrictedUrl, normalizePath, sessionKey } from '@/shared/sessionKey'
+import { saveSessionScope } from '@/store/settingsStorage'
 import { captureSenderTab } from './capture'
 import {
   createIssue,
@@ -19,7 +26,8 @@ import {
   listSessionSummaries,
   updateIssue,
 } from './db'
-import { startReview, stopReview } from './review'
+import { migrateSessions, previewMigration } from './migration'
+import { refreshMigratedReviews, startReview, stopReview } from './review'
 import { getStorageUsage } from './storageUsage'
 
 function decodeWebp(dataUrl: string): Blob {
@@ -58,10 +66,30 @@ function extensionPage(sender: chrome.runtime.MessageSender, path: string): bool
     !sender.url
   )
     return false
+  if (!URL.canParse(sender.url)) return false
   const url = new URL(sender.url)
   url.search = ''
   url.hash = ''
   return url.href === extensionUrl(path)
+}
+
+const POPUP_PAGE = 'src/popup/index.html'
+
+function requirePopup(sender: chrome.runtime.MessageSender): void {
+  if (!extensionPage(sender, POPUP_PAGE)) throw new Error('Invalid settings sender')
+}
+
+async function migrationUrl(tabId: number, tabUrl: string): Promise<URL | null> {
+  const live = (await getTab(tabId))?.url
+  if (!live || isRestrictedUrl(live) || isRestrictedUrl(tabUrl)) return null
+  const actual = new URL(live)
+  const expected = new URL(tabUrl)
+  if (
+    actual.protocol !== expected.protocol ||
+    sessionKey(actual, 'page') !== sessionKey(expected, 'page')
+  )
+    return null
+  return actual
 }
 
 async function reportDataUrl(blob: Blob | undefined): Promise<string | null> {
@@ -75,6 +103,23 @@ async function reportDataUrl(blob: Blob | undefined): Promise<string | null> {
   }
 }
 
+let migrationQueue = Promise.resolve()
+
+async function applyMigration(
+  request: RequestOf<'session/migrate'>,
+): Promise<ResponseOf<'session/migrate'>> {
+  const url = await migrationUrl(request.tabId, request.tabUrl)
+  if (!url) return { status: 'stale', preview: null }
+  if (url.protocol === 'file:') return { status: 'stale', preview: { status: 'file' } }
+  const result = await migrateSessions(url, request)
+  if (result.status === 'stale') return result
+  const [settingsSaved] = await Promise.all([
+    saveSessionScope(request.toScope, getUILanguage()),
+    refreshMigratedReviews(request.tabId, result.notice),
+  ])
+  return { status: 'migrated', sessionIds: result.sessionIds, settingsSaved }
+}
+
 /** Background side of the wire contract. Payloads arrive validated; results are validated too. */
 export const handlers: MessageHandlers = {
   'review/start': async ({ tabId }) => {
@@ -86,6 +131,27 @@ export const handlers: MessageHandlers = {
     return { ok: true }
   },
   'session/get': ({ scope, key }) => getSessionSummaryByKey(scope, key),
+  'session/migrate/preview': async ({ tabId, tabUrl, toScope }, sender) => {
+    requirePopup(sender)
+    const url = await migrationUrl(tabId, tabUrl)
+    if (!url) throw new Error('Review tab changed')
+    if (url.protocol === 'file:') return { status: 'file' }
+    return previewMigration(url, toScope)
+  },
+  'session/migrate': async (request, sender) => {
+    requirePopup(sender)
+    // Keep scope commits and overlay notifications ordered when two popup windows confirm.
+    const action = migrationQueue.then(() => applyMigration(request))
+    migrationQueue = action.then(
+      () => {},
+      () => {},
+    )
+    return action
+  },
+  'session/scope/set': async ({ scope }, sender) => {
+    requirePopup(sender)
+    return { saved: await saveSessionScope(scope, getUILanguage()) }
+  },
   'session/list': () => listSessionSummaries(),
   'session/delete': async ({ id }) => {
     await deleteSession(id)
@@ -98,9 +164,10 @@ export const handlers: MessageHandlers = {
   'storage/usage': () => getStorageUsage(),
   'report/open': async ({ sessionId, format }, sender) => {
     if (sender.id !== requireChrome('runtime').runtime.id) throw new Error('Invalid sender')
-    if (!extensionPage(sender, 'src/popup/index.html')) await permittedSession(sessionId, sender)
+    if (!extensionPage(sender, POPUP_PAGE)) await permittedSession(sessionId, sender)
     const url = new URL(extensionUrl(REPORT_PAGE))
-    url.search = new URLSearchParams({ session: sessionId, format }).toString()
+    url.searchParams.set('session', sessionId)
+    if (format) url.searchParams.set('format', format)
     await createTab(url.href)
     return { ok: true }
   },
@@ -109,10 +176,10 @@ export const handlers: MessageHandlers = {
       throw new Error('Invalid report sender')
     return getReportRecords(sessionId)
   },
-  'report/images': async ({ sessionId, issueId }, sender) => {
+  'report/images': async ({ sessionId, issueId, originalShots }, sender) => {
     if (sender.frameId !== 0 || !extensionPage(sender, REPORT_PAGE))
       throw new Error('Invalid report sender')
-    const [cropBlob, viewportBlob] = await getReportBlobs(sessionId, issueId)
+    const [cropBlob, viewportBlob] = await getReportBlobs(sessionId, issueId, originalShots)
     const [crop, viewport] = await Promise.all([
       reportDataUrl(cropBlob),
       reportDataUrl(viewportBlob),

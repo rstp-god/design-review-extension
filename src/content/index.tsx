@@ -2,8 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { resolveLanguage } from '@/i18n/resolveLanguage'
 import { getUILanguage } from '@/services/chrome/i18n'
-import { onRuntimeMessage } from '@/services/chrome/runtime'
-import { createMessageListener } from '@/shared/messaging'
+import { onRuntimeMessage, requireChrome } from '@/services/chrome/runtime'
+import { createMessageListener, sendToBackground } from '@/shared/messaging'
+import { sessionKey } from '@/shared/sessionKey'
 import overlayCss from '@/styles/overlay.css?inline'
 import { createOverlayHost, findOverlayHost } from './host'
 import { App } from './overlay/App'
@@ -31,14 +32,44 @@ function mount(): void {
     unsubscribe()
     root.unmount()
     host.destroy()
-    useOverlayStore.getState().setSession(null)
+    useOverlayStore.setState({ session: null, reviewScope: null, migrationVersion: 0 })
   }
 
   const unsubscribe = onRuntimeMessage(
     createMessageListener({
-      'review/open': ({ session }) => {
-        useOverlayStore.getState().setSession(session)
+      'review/open': ({ scope, session }) => {
+        useOverlayStore.setState({ reviewScope: scope, session })
         return { ok: true }
+      },
+      'review/migrated': async ({ origin, toScope, sourceKeys, targetKeys }, sender) => {
+        const ok = { ok: true } as const
+        if (
+          sender.id !== requireChrome('runtime').runtime.id ||
+          sender.tab ||
+          origin !== location.origin
+        )
+          return ok
+        const { reviewScope, migrationVersion } = useOverlayStore.getState()
+        if (!reviewScope) return ok
+        const keys = reviewScope === toScope ? targetKeys : sourceKeys
+        if (!keys.includes(sessionKey(location.href, reviewScope))) return ok
+
+        const key = sessionKey(location.href, toScope)
+        const version = migrationVersion + 1
+        useOverlayStore.setState({ session: null, reviewScope: toScope, migrationVersion: version })
+        const session = await sendToBackground('session/get', { scope: toScope, key }).catch(() => {
+          useOverlayStore.getState().showToast('issue.failed')
+          return null
+        })
+        const state = useOverlayStore.getState()
+        if (
+          !disposed &&
+          state.reviewScope === toScope &&
+          state.migrationVersion === version &&
+          sessionKey(location.href, toScope) === key
+        )
+          state.setSession(session)
+        return ok
       },
       'review/status': () => ({ active: !disposed }),
       'review/close': () => {

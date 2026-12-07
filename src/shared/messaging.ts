@@ -65,6 +65,32 @@ const reportImageSchema = z.nullable(
   z.string().check(z.regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/)),
 )
 
+const migrationTabSchema = z.object({
+  tabId: tabIdSchema,
+  tabUrl: nonEmptyString(),
+  toScope: sessionScopeSchema,
+})
+const migrationPreviewSchema = z.nullable(
+  z.union([
+    z.object({ status: z.literal('file') }),
+    z.object({
+      status: z.literal('ready'),
+      source: reviewSessionSchema,
+      issueCount: nonNegativeInt(),
+      siblings: z.array(z.object({ path: nonEmptyString(), issueCount: nonNegativeInt() })),
+      targets: z.array(
+        z.object({
+          path: z.nullable(nonEmptyString()),
+          issueCount: nonNegativeInt(),
+          existingIssues: z.nullable(nonNegativeInt()),
+        }),
+      ),
+      token: nonEmptyString(),
+      tokenWithSiblings: nonEmptyString(),
+    }),
+  ]),
+)
+
 export type ReportFormat = z.infer<typeof reportFormatSchema>
 
 export function parseReportFormat(value: string | null): ReportFormat | undefined {
@@ -81,19 +107,51 @@ function define<Request extends z.ZodMiniType, Response extends z.ZodMiniType>(
 export const messages = {
   'review/start': define(z.object({ tabId: tabIdSchema }), okSchema),
   'review/stop': define(z.object({ tabId: tabIdSchema }), okSchema),
-  'review/open': define(z.object({ session: z.nullable(sessionSummarySchema) }), okSchema),
+  'review/open': define(
+    z.object({ scope: sessionScopeSchema, session: z.nullable(sessionSummarySchema) }),
+    okSchema,
+  ),
+  'review/migrated': define(
+    z.object({
+      origin: nonEmptyString(),
+      toScope: sessionScopeSchema,
+      sourceKeys: z.array(nonEmptyString()),
+      targetKeys: z.array(nonEmptyString()),
+    }),
+    okSchema,
+  ),
   'review/status': define(emptySchema, z.object({ active: z.boolean() })),
   'review/close': define(emptySchema, okSchema),
   'session/get': define(
     z.object({ scope: sessionScopeSchema, key: nonEmptyString() }),
     z.nullable(sessionSummarySchema),
   ),
+  'session/migrate/preview': define(migrationTabSchema, migrationPreviewSchema),
+  'session/migrate': define(
+    z.object({
+      ...migrationTabSchema.shape,
+      includeSiblings: z.boolean(),
+      token: nonEmptyString(),
+    }),
+    z.union([
+      z.object({ status: z.literal('stale'), preview: migrationPreviewSchema }),
+      z.object({
+        status: z.literal('migrated'),
+        sessionIds: z.array(nonEmptyString()),
+        settingsSaved: z.boolean(),
+      }),
+    ]),
+  ),
+  'session/scope/set': define(
+    z.object({ scope: sessionScopeSchema }),
+    z.object({ saved: z.boolean() }),
+  ),
   'session/list': define(emptySchema, z.array(sessionSummarySchema)),
   'session/delete': define(z.object({ id: nonEmptyString() }), okSchema),
   'session/deleteAll': define(emptySchema, okSchema),
   'storage/usage': define(emptySchema, storageUsageSchema),
   'report/open': define(
-    z.object({ ...reportTargetSchema.shape, format: reportFormatSchema }),
+    z.object({ ...reportTargetSchema.shape, format: z.optional(reportFormatSchema) }),
     okSchema,
   ),
   'report/get': define(
@@ -101,7 +159,11 @@ export const messages = {
     z.nullable(z.object({ session: reviewSessionSchema, issues: z.array(issueSchema) })),
   ),
   'report/images': define(
-    z.object({ ...reportTargetSchema.shape, issueId: nonEmptyString() }),
+    z.object({
+      ...reportTargetSchema.shape,
+      issueId: nonEmptyString(),
+      originalShots: z.optional(issueSchema.shape.shots),
+    }),
     z.object({ crop: reportImageSchema, viewport: reportImageSchema }),
   ),
   /** Screenshot of the sender's tab (spec F5.4); the sender must be the active tab of its window. */
@@ -113,6 +175,7 @@ export const messages = {
     z.object({
       operationId: nonEmptyString(),
       scope: sessionScopeSchema,
+      expectedSessionId: z.nullable(nonEmptyString()),
       expectedNumber: z.int().check(z.positive()),
       draft: issueDraftSchema,
       crop: z.string().check(z.startsWith('data:image/webp;base64,')),

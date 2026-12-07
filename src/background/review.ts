@@ -1,6 +1,6 @@
 import { getUILanguage } from '@/services/chrome/i18n'
-import { getTab } from '@/services/chrome/tabs'
-import { MessageError, sendToTab } from '@/shared/messaging'
+import { getTab, listTabs } from '@/services/chrome/tabs'
+import { MessageError, type RequestOf, sendToTab } from '@/shared/messaging'
 import { isRestrictedUrl, sessionKey } from '@/shared/sessionKey'
 import { readSettings } from '@/store/settingsStorage'
 import { getSessionSummaryByKey } from './db'
@@ -33,7 +33,7 @@ export async function startReview(tabId: number, url?: string): Promise<void> {
     settings.sessionScope,
     sessionKey(pageUrl, settings.sessionScope),
   )
-  await sendToTab(tabId, 'review/open', { session })
+  await sendToTab(tabId, 'review/open', { scope: settings.sessionScope, session })
 }
 
 /** Asks the overlay to tear itself down. A tab without the overlay is already "stopped". */
@@ -56,4 +56,23 @@ export async function toggleReview(tabId: number, url?: string): Promise<ToggleR
   }
   await startReview(tabId, url)
   return 'started'
+}
+
+/** Only existing reviews are refreshed. A tab closing or navigating cannot undo the DB commit. */
+export async function refreshMigratedReviews(tabId: number, notice: RequestOf<'review/migrated'>) {
+  const tabs = await listTabs().catch(() => [])
+  const affected = new Set([tabId])
+  for (const tab of tabs) {
+    if (
+      tab.id !== undefined &&
+      tab.url &&
+      !isRestrictedUrl(tab.url) &&
+      new URL(tab.url).origin === notice.origin
+    ) {
+      affected.add(tab.id)
+    }
+  }
+  await Promise.allSettled(
+    [...affected].map((id) => sendToTab(id, 'review/migrated', notice, { timeoutMs: 1_000 })),
+  )
 }

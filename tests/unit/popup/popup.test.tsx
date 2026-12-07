@@ -34,6 +34,11 @@ function background(mock: ChromeMock, sessions: SessionSummary[], extra: Message
   mock.runtime.onMessage.addListener(
     createMessageListener({
       'session/list': async () => sessions,
+      'session/migrate/preview': async () => null,
+      'session/scope/set': async ({ scope }) => {
+        const { saveSessionScope } = await import('@/store/settingsStorage')
+        return { saved: await saveSessionScope(scope, 'en') }
+      },
       'storage/usage': async () => ({
         bytes: 13_002_342,
         quota: 1_000_000_000,
@@ -229,7 +234,7 @@ describe('popup', () => {
     await waitFor(() => expect(root).toHaveAttribute('data-hydrated', 'true'))
 
     await user.click(screen.getByTestId('setting-scope-option-page'))
-    expect(useSettingsStore.getState().sessionScope).toBe('page')
+    await waitFor(() => expect(useSettingsStore.getState().sessionScope).toBe('page'))
     expect(root).toHaveTextContent('Each page is its own session')
 
     await user.type(screen.getByTestId(TestId.SettingReviewer), 'Anna')

@@ -100,6 +100,7 @@
     "note": "After the snapshot, hover states, dropdowns and animations stay put"
   },
   "panel": {
+    "shotNumber": "On the screenshot: #{{number}}",
     "title": "Issues",
     "close": "Close",
     "scope": "Scope",

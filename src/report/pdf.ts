@@ -58,6 +58,16 @@ async function issueBlock(issue: ReportIssue, labels: Report['labels']): Promise
         margin: [0, 3, 0, 6],
       },
       { text: issue.text, fontSize: 12, margin: [0, 0, 0, 8] },
+      ...(issue.shotNote
+        ? [
+            {
+              text: issue.shotNote,
+              fontSize: 9,
+              color: muted,
+              margin: [0, 0, 0, 6],
+            } satisfies Content,
+          ]
+        : []),
       {
         columns: [
           { ...figure(crop, labels.crop, labels.imageUnavailable, [320, 205]), width: '*' },

@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { TestId, testIds } from '@tests/constants/testIds'
+import { MigrationTestId, TestId, testIds } from '@tests/constants/testIds'
 import { makeFixtureIssues, makeFixtureSession, makeIssue, makeSession } from '@tests/fixtures/data'
 import {
   clearExtensionStorage,
@@ -122,6 +122,7 @@ test.describe('popup', () => {
     await expect(popup.getByTestId(TestId.SettingsRoot)).toHaveScreenshot('popup-settings.png')
 
     await popup.getByTestId(testIds.segmentOption(TestId.SettingScope, 'page')).click()
+    await popup.getByTestId(MigrationTestId.Keep).click()
     await popup.getByTestId(testIds.segmentOption(TestId.SettingTheme, 'light')).click()
     await expect
       .poll(async () => {
