@@ -6,6 +6,7 @@ import {
   issueSchema,
   nonEmptyString,
   nonNegativeInt,
+  reviewSessionSchema,
   sessionScopeSchema,
   sessionSummarySchema,
   severitySchema,
@@ -58,6 +59,17 @@ export type IssueFormPortMessage = z.infer<typeof issueFormPortSchema>
 const tabIdSchema = nonNegativeInt()
 const okSchema = z.object({ ok: z.literal(true) })
 const emptySchema = z.object({})
+const reportTargetSchema = z.object({ sessionId: nonEmptyString() })
+const reportFormatSchema = z.enum(['html', 'pdf'])
+const reportImageSchema = z.nullable(
+  z.string().check(z.regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/)),
+)
+
+export type ReportFormat = z.infer<typeof reportFormatSchema>
+
+export function parseReportFormat(value: string | null): ReportFormat | undefined {
+  return reportFormatSchema.safeParse(value).data
+}
 
 function define<Request extends z.ZodMiniType, Response extends z.ZodMiniType>(
   request: Request,
@@ -80,6 +92,18 @@ export const messages = {
   'session/delete': define(z.object({ id: nonEmptyString() }), okSchema),
   'session/deleteAll': define(emptySchema, okSchema),
   'storage/usage': define(emptySchema, storageUsageSchema),
+  'report/open': define(
+    z.object({ ...reportTargetSchema.shape, format: reportFormatSchema }),
+    okSchema,
+  ),
+  'report/get': define(
+    reportTargetSchema,
+    z.nullable(z.object({ session: reviewSessionSchema, issues: z.array(issueSchema) })),
+  ),
+  'report/images': define(
+    z.object({ ...reportTargetSchema.shape, issueId: nonEmptyString() }),
+    z.object({ crop: reportImageSchema, viewport: reportImageSchema }),
+  ),
   /** Screenshot of the sender's tab (spec F5.4); the sender must be the active tab of its window. */
   'capture/visible': define(
     emptySchema,

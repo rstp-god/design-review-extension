@@ -20,7 +20,9 @@ const repoRoot = process.cwd()
  * wiring), 3.8 kB of Tailwind classes, the rest in the picker source and messaging. Before the
  * feature: 379 623 bytes (`yarn bundle:report` shows the composition).
  */
-const CONTENT_SCRIPT_BUDGET_BYTES = 462_000
+// The report wire schemas and export controls share this bundle. The report renderer and
+// its PDF dependencies have a separate entry point.
+const CONTENT_SCRIPT_BUDGET_BYTES = 466_000
 const distDir = path.join(repoRoot, 'dist')
 
 function hasProductionBuild(): boolean {
@@ -70,6 +72,31 @@ describe('contract: production bundle', () => {
     const manifest = JSON.parse(readFileSync(path.join(distDir, 'manifest.json'), 'utf8'))
     expect(manifest.host_permissions).toBeUndefined()
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage', 'unlimitedStorage'])
+  })
+
+  it('ships a private report page and a separate PDF bundle', () => {
+    const manifest = JSON.parse(readFileSync(path.join(distDir, 'manifest.json'), 'utf8'))
+    expect(
+      manifest.web_accessible_resources.flatMap(
+        (entry: { resources: string[] }) => entry.resources,
+      ),
+    ).toEqual(['src/issue/index.html'])
+    expect(manifest.externally_connectable).toBeUndefined()
+    expect(existsSync(path.join(distDir, 'report.html'))).toBe(true)
+    const pdfChunks = listFiles(distDir).filter(
+      (file) => file.endsWith('.js') && readFileSync(file, 'utf8').includes('Inter-Regular.ttf'),
+    )
+    expect(pdfChunks.map((file) => path.basename(file))).toEqual([expect.stringMatching(/^pdf-/)])
+    const extensionViews = [
+      'src/popup/index.html',
+      'src/issue/index.html',
+      'service-worker-loader.js',
+    ]
+    for (const view of extensionViews) {
+      expect(readFileSync(path.join(distDir, view), 'utf8')).not.toContain(
+        path.basename(pdfChunks[0]),
+      )
+    }
   })
 
   it('no file mentions the E2E hook', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NAMESPACES, resources } from '@/i18n'
+import { reportResources } from '@/report/i18n'
 
 const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/
 
@@ -22,6 +23,12 @@ describe('contract: i18n resources', () => {
     const en = uniqueSorted(keysOf(resources.en[namespace]))
     const ru = uniqueSorted(keysOf(resources.ru[namespace]))
     expect(ru).toEqual(en)
+  })
+
+  it('the report namespace has the same keys in en and ru', () => {
+    expect(uniqueSorted(keysOf(reportResources.ru.report))).toEqual(
+      uniqueSorted(keysOf(reportResources.en.report)),
+    )
   })
 
   it('every string is non-empty', () => {

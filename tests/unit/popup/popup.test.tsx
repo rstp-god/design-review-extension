@@ -115,13 +115,10 @@ describe('popup', () => {
     const recent = screen.getByTestId(TestId.PopupRecent)
     expect(within(recent).getByText('landing.example.ru/promo')).toBeInTheDocument()
     expect(within(recent).getByText(/By page · 4 issues/)).toBeInTheDocument()
-    expect(within(recent).getByRole('button', { name: 'Session actions' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    expect(within(recent).getByRole('button', { name: 'Session actions' })).toBeEnabled()
   })
 
-  it('with a session: summary, continue, disabled export, current session not in recent', async () => {
+  it('with a session: summary, continue, export, current session not in recent', async () => {
     background(mock, [summary(shop, 12, 3), summary(landing, 4)])
     await renderPopup()
 
@@ -129,8 +126,8 @@ describe('popup', () => {
     expect(screen.getByTestId(TestId.PopupSessionSummary)).toHaveTextContent('3 pages')
     expect(screen.getByTestId(TestId.PopupSessionPath)).toHaveTextContent('/catalog')
     expect(screen.getByTestId(TestId.PopupStart)).toHaveTextContent('Continue review')
-    expect(screen.getByTestId(TestId.PopupExportHtml)).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByTestId(TestId.PopupExportPdf)).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId(TestId.PopupExportHtml)).toBeEnabled()
+    expect(screen.getByTestId(TestId.PopupExportPdf)).toBeEnabled()
     expect(within(screen.getByTestId(TestId.PopupRecent)).queryByText('shop.example.ru')).toBeNull()
   })
 

@@ -1,3 +1,6 @@
+import { extensionUrl, requireChrome } from '@/services/chrome/runtime'
+import { createTab } from '@/services/chrome/tabs'
+import { REPORT_PAGE } from '@/shared/constants'
 import { createMessageListener, type MessageHandlers } from '@/shared/messaging'
 import { normalizePath, sessionKey } from '@/shared/sessionKey'
 import { captureSenderTab } from './capture'
@@ -7,6 +10,8 @@ import {
   deleteIssue,
   deleteSession,
   getBlob,
+  getReportBlobs,
+  getReportRecords,
   getSession,
   getSessionSummary,
   getSessionSummaryByKey,
@@ -39,12 +44,35 @@ async function permittedSession(sessionId: string, sender: chrome.runtime.Messag
   return session
 }
 
-async function cropDataUrl(blob: Blob): Promise<string> {
-  const bytes = new Uint8Array(await blob.arrayBuffer())
+function encodeWebp(bytes: Uint8Array): string {
   let binary = ''
   for (let i = 0; i < bytes.length; i += 8192)
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return `data:image/webp;base64,${btoa(binary)}`
+}
+
+function extensionPage(sender: chrome.runtime.MessageSender, path: string): boolean {
+  if (
+    sender.id !== requireChrome('runtime').runtime.id ||
+    (sender.frameId !== 0 && (sender.frameId !== undefined || sender.tab !== undefined)) ||
+    !sender.url
+  )
+    return false
+  const url = new URL(sender.url)
+  url.search = ''
+  url.hash = ''
+  return url.href === extensionUrl(path)
+}
+
+async function reportDataUrl(blob: Blob | undefined): Promise<string | null> {
+  if (!(blob instanceof Blob) || blob.type !== 'image/webp') return null
+  try {
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const chars = (start: number) => String.fromCharCode(...bytes.subarray(start, start + 4))
+    return chars(0) === 'RIFF' && chars(8) === 'WEBP' ? encodeWebp(bytes) : null
+  } catch {
+    return null
+  }
 }
 
 /** Background side of the wire contract. Payloads arrive validated; results are validated too. */
@@ -68,6 +96,29 @@ export const handlers: MessageHandlers = {
     return { ok: true }
   },
   'storage/usage': () => getStorageUsage(),
+  'report/open': async ({ sessionId, format }, sender) => {
+    if (sender.id !== requireChrome('runtime').runtime.id) throw new Error('Invalid sender')
+    if (!extensionPage(sender, 'src/popup/index.html')) await permittedSession(sessionId, sender)
+    const url = new URL(extensionUrl(REPORT_PAGE))
+    url.search = new URLSearchParams({ session: sessionId, format }).toString()
+    await createTab(url.href)
+    return { ok: true }
+  },
+  'report/get': ({ sessionId }, sender) => {
+    if (sender.frameId !== 0 || !extensionPage(sender, REPORT_PAGE))
+      throw new Error('Invalid report sender')
+    return getReportRecords(sessionId)
+  },
+  'report/images': async ({ sessionId, issueId }, sender) => {
+    if (sender.frameId !== 0 || !extensionPage(sender, REPORT_PAGE))
+      throw new Error('Invalid report sender')
+    const [cropBlob, viewportBlob] = await getReportBlobs(sessionId, issueId)
+    const [crop, viewport] = await Promise.all([
+      reportDataUrl(cropBlob),
+      reportDataUrl(viewportBlob),
+    ])
+    return { crop, viewport }
+  },
   'capture/visible': async (_payload, sender) => ({ dataUrl: await captureSenderTab(sender) }),
   'issue/create': async (payload, sender) => {
     if (sender.tab?.id === undefined || sender.frameId !== 0 || !sender.url) {
@@ -93,7 +144,7 @@ export const handlers: MessageHandlers = {
     const issue = (await listIssues(sessionId)).find((item) => item.id === issueId)
     if (!issue) throw new Error('Issue not found')
     const record = await getBlob(issue.shots.cropId)
-    return record ? cropDataUrl(record.blob) : null
+    return record ? encodeWebp(new Uint8Array(await record.blob.arrayBuffer())) : null
   },
   'issue/update': async ({ sessionId, issueId, text, severity }, sender) => {
     const session = await permittedSession(sessionId, sender)

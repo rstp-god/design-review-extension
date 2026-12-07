@@ -2,7 +2,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { type BrowserContext, chromium, type Page, type Worker } from '@playwright/test'
 import type { E2EHooks } from '@/background/e2e'
-import type { Issue, ReviewSession } from '@/shared/model'
 import { TestId } from '../constants/testIds'
 
 export const EXTENSION_VIEWPORT = { width: 1280, height: 720 }
@@ -142,10 +141,7 @@ export function stopReview(context: BrowserContext, page: Page): Promise<void> {
   return callHook(context, 'stopReview', page.url())
 }
 
-export function seedSessions(
-  context: BrowserContext,
-  data: { sessions?: ReviewSession[]; issues?: Issue[] },
-): Promise<void> {
+export function seedSessions(context: BrowserContext, data: HookArg<'seed'>): Promise<void> {
   return callHook(context, 'seed', data)
 }
 

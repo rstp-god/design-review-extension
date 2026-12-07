@@ -90,14 +90,11 @@ test.describe('popup', () => {
     await expect(recent.getByTestId(testIds.recentItem(otherSite.id))).toContainText(
       /By page · 1 issue · yesterday/,
     )
-    await expect(recent.getByTestId(testIds.recentMenu(otherSite.id))).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    await expect(recent.getByTestId(testIds.recentMenu(otherSite.id))).toBeEnabled()
     await expect(popup.getByTestId(TestId.PopupRoot)).toHaveScreenshot('popup-home-no-session.png')
   })
 
-  test('session on this page: summary, continue, export disabled', async () => {
+  test('session on this page: summary, continue and export', async () => {
     await seedSessions(context, { sessions: [fixtureDomain, otherSite], issues: fixtureIssues })
     const popup = await openPopup(context, await getTabId(context, page))
 
@@ -107,8 +104,8 @@ test.describe('popup', () => {
     await expect(summary).toContainText('3 issues')
     await expect(summary).toContainText('2 pages')
     await expect(popup.getByTestId(TestId.PopupStart)).toHaveText(/Continue review/)
-    await expect(popup.getByTestId(TestId.PopupExportHtml)).toHaveAttribute('aria-disabled', 'true')
-    await expect(popup.getByTestId(TestId.PopupExportPdf)).toHaveAttribute('aria-disabled', 'true')
+    await expect(popup.getByTestId(TestId.PopupExportHtml)).toBeEnabled()
+    await expect(popup.getByTestId(TestId.PopupExportPdf)).toBeEnabled()
     await expect(popup.getByTestId(TestId.PopupRecent)).not.toContainText('localhost:4173')
     await expect(popup.getByTestId(TestId.PopupRecent)).toContainText('landing.example.ru/promo')
     await expect(popup.getByTestId(TestId.PopupRoot)).toHaveScreenshot('popup-home-session.png')

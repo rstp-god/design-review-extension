@@ -1,0 +1,255 @@
+:root {
+  color-scheme: light;
+  --ink: #111827;
+  --muted: #4b5563;
+  --rule: #e5e7eb;
+  --surface: #f9fafb;
+  --accent: #1d4ed8;
+  font:
+    14px / 1.5 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: white;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 900px;
+  margin: auto;
+  padding: 48px clamp(20px, 7vw, 64px);
+}
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+ol,
+figure {
+  margin: 0;
+}
+h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 18px;
+}
+h3 {
+  font-size: 16px;
+}
+h4,
+dt,
+figcaption,
+.viewport {
+  font-size: 12px;
+  color: var(--muted);
+}
+code {
+  font:
+    0.9em "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+dl {
+  display: grid;
+  gap: 8px;
+}
+dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.report-head {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.brand {
+  color: var(--muted);
+  font-weight: 600;
+}
+.subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.subject span {
+  color: var(--muted);
+  background: var(--surface);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+.report-head dl {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+.counts,
+.issue-head h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.severity {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border-radius: 12px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: #374151;
+  background: #f3f4f6;
+}
+.severity::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+}
+.blocker {
+  color: #991b1b;
+  background: #fef2f2;
+}
+.blocker::before {
+  border-radius: 50%;
+}
+.major {
+  color: #92400e;
+  background: #fffbeb;
+}
+.major::before {
+  border-radius: 2px;
+}
+nav {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 30px;
+}
+nav h2 {
+  font-size: 13px;
+}
+nav ol {
+  padding: 0;
+  list-style: none;
+  margin-top: 6px;
+}
+nav a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 3px 0;
+  color: var(--accent);
+}
+.group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--ink);
+}
+.group-head span,
+.group-head > code {
+  font-size: 12px;
+  color: var(--muted);
+}
+.group-head > code {
+  margin-inline-start: auto;
+}
+section + section {
+  margin-top: 24px;
+}
+article {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.issue-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.issue-head > :last-child {
+  color: var(--muted);
+}
+.issue-text {
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.issue-visuals {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+figure {
+  display: grid;
+  gap: 4px;
+}
+img,
+.missing {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+}
+img {
+  object-fit: contain;
+}
+.missing {
+  padding: 12px;
+  color: var(--muted);
+}
+.viewport,
+.styles {
+  margin-top: 8px;
+}
+.styles dl {
+  margin-top: 4px;
+}
+.styles dd {
+  font:
+    12px "JetBrains Mono",
+    ui-monospace,
+    monospace;
+}
+
+@media (max-width: 520px) {
+  .issue-visuals {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  main {
+    padding: 0;
+    max-width: none;
+  }
+  article {
+    break-inside: avoid;
+  }
+  .group-head {
+    break-after: avoid;
+  }
+}

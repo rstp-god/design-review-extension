@@ -17,7 +17,7 @@
   "export": {
     "html": "HTML",
     "pdf": "PDF",
-    "soon": "Export arrives in a later version"
+    "failed": "The report tab could not be opened."
   },
   "recent": {
     "title": "Recent sessions",

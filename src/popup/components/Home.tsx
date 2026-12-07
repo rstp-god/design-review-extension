@@ -6,11 +6,11 @@ import { getExtensionVersion } from '@/services/chrome/runtime'
 import { createTab } from '@/services/chrome/tabs'
 import { SHORTCUTS_PAGE_URL } from '@/shared/constants'
 import { formatBytes, formatRelativeDay, sessionLabel, splitShortcut } from '@/shared/format'
-import { sendToBackground } from '@/shared/messaging'
+import { type ReportFormat, sendToBackground } from '@/shared/messaging'
 import { SEVERITIES, type SessionSummary } from '@/shared/model'
 import { normalizePath } from '@/shared/sessionKey'
 import { useSettingsStore } from '@/store/settings'
-import { Button, cn, KeyCombo, SeverityDot, Tooltip } from '@/ui'
+import { Button, cn, KeyCombo, Menu, SeverityDot } from '@/ui'
 import { usePopupData } from '../usePopupData'
 import { Header } from './Header'
 import { SectionLabel } from './SectionLabel'
@@ -27,6 +27,7 @@ export function Home({ onOpenSettings }: HomeProps) {
   const data = usePopupData()
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState(false)
+  const [exportError, setExportError] = useState(false)
 
   const scope = data.current?.session.scope ?? sessionScope
   const url = data.tab?.url ? safeUrl(data.tab.url) : null
@@ -47,6 +48,11 @@ export function Home({ onOpenSettings }: HomeProps) {
     } finally {
       setStarting(false)
     }
+  }
+
+  const exportReport = (sessionId: string, format: ReportFormat) => {
+    setExportError(false)
+    void sendToBackground('report/open', { sessionId, format }).catch(() => setExportError(true))
   }
 
   return (
@@ -156,20 +162,27 @@ export function Home({ onOpenSettings }: HomeProps) {
 
         {data.current && (
           <div className="mt-2 grid grid-cols-2 gap-5">
-            <Tooltip content={t('export.soon')}>
-              <Button softDisabled size="md" data-testid={TestId.PopupExportHtml}>
-                <Download size={16} aria-hidden="true" />
-                {t('export.html')}
-              </Button>
-            </Tooltip>
-            <Tooltip content={t('export.soon')}>
-              <Button softDisabled size="md" data-testid={TestId.PopupExportPdf}>
-                <Download size={16} aria-hidden="true" />
-                {t('export.pdf')}
-              </Button>
-            </Tooltip>
+            <Button
+              disabled={!data.current.issueCount}
+              size="md"
+              data-testid={TestId.PopupExportHtml}
+              onClick={() => data.current && exportReport(data.current.session.id, 'html')}
+            >
+              <Download size={16} aria-hidden="true" />
+              {t('export.html')}
+            </Button>
+            <Button
+              disabled={!data.current.issueCount}
+              size="md"
+              data-testid={TestId.PopupExportPdf}
+              onClick={() => data.current && exportReport(data.current.session.id, 'pdf')}
+            >
+              <Download size={16} aria-hidden="true" />
+              {t('export.pdf')}
+            </Button>
           </div>
         )}
+        {exportError && <p role="alert">{t('export.failed')}</p>}
       </section>
 
       {data.status === 'ready' && data.firstRun && !data.restricted && <Onboarding />}
@@ -182,7 +195,7 @@ export function Home({ onOpenSettings }: HomeProps) {
           <SectionLabel>{t('recent.title')}</SectionLabel>
           <ul className="m-0 flex list-none flex-col p-0">
             {data.recent.map((summary) => (
-              <RecentRow key={summary.session.id} summary={summary} />
+              <RecentRow key={summary.session.id} summary={summary} onExport={exportReport} />
             ))}
           </ul>
         </section>
@@ -236,7 +249,13 @@ function Summary({ summary }: { summary: SessionSummary }) {
   )
 }
 
-function RecentRow({ summary }: { summary: SessionSummary }) {
+function RecentRow({
+  summary,
+  onExport,
+}: {
+  summary: SessionSummary
+  onExport: (sessionId: string, format: ReportFormat) => void
+}) {
   const { t, i18n } = useTranslation('popup')
   const { t: tCommon } = useTranslation('common')
   const { session } = summary
@@ -256,18 +275,25 @@ function RecentRow({ summary }: { summary: SessionSummary }) {
         <div className="truncate font-mono text-sm text-fg">{sessionLabel(session)}</div>
         <div className="truncate text-sm text-fg-muted">{meta.join(' · ')}</div>
       </div>
-      <Tooltip content={tCommon('soon')}>
+      <Menu
+        aria-label={t('recent.actions')}
+        items={(['html', 'pdf'] as const).map((format) => ({
+          id: `export-${format}`,
+          label: t(`export.${format}`),
+          onSelect: () => onExport(session.id, format),
+        }))}
+      >
         <Button
           variant="ghost"
           size="xs"
           iconOnly
-          softDisabled
+          disabled={!summary.issueCount}
           aria-label={t('recent.actions')}
           data-testid={testIds.recentMenu(session.id)}
         >
           <Ellipsis size={16} aria-hidden="true" />
         </Button>
-      </Tooltip>
+      </Menu>
     </li>
   )
 }

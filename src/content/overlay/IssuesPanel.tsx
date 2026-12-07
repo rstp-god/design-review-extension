@@ -7,6 +7,7 @@ import { sendToBackground } from '@/shared/messaging'
 import type { Issue, Severity } from '@/shared/model'
 import { isTrustedEvent, onlyTrusted } from '@/shared/trustedEvents'
 import { Button, Dialog, SeverityDot } from '@/ui'
+import { exportReport } from './exportReport'
 import { type IssueFilter, selectIssues } from './issueFilters'
 import { surfaceProps } from './surfaces'
 
@@ -267,6 +268,24 @@ export function IssuesPanel({
               ))}
             </section>
           ))}
+        </div>
+        <div className="flex gap-3 border-t border-border pt-3">
+          <Button
+            size="sm"
+            disabled={!session?.issueCount}
+            data-testid={TestId.IssuesExportHtml}
+            onClick={onlyTrusted(() => exportReport(id, 'html'))}
+          >
+            {t('export.html')}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!session?.issueCount}
+            data-testid={TestId.IssuesExportPdf}
+            onClick={onlyTrusted(() => exportReport(id, 'pdf'))}
+          >
+            {t('export.pdf')}
+          </Button>
         </div>
       </aside>
       <Dialog
